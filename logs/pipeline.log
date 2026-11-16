@@ -271,3 +271,16 @@
 [2026-11-16 07:42 UTC] [INFO] thumbnails: 0 new, 5 already present
 [2026-11-16 07:42 UTC] [INFO] Snapshot: 5 short(s) on disk before push.
 [2026-11-16 07:42 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
+[2026-11-16 08:37 UTC] [WARN] Removing stale lock: pid 13120 is not running
+[2026-11-16 08:37 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 12792)
+[2026-11-16 08:37 UTC] [INFO] === Startup Pipeline Started ===
+[2026-11-16 08:37 UTC] [INFO] Raw: 3 video(s) · 99 reels left · shorts waiting: 5
+[2026-11-16 08:37 UTC] [INFO] Already 5 shorts waiting (daily cap 5). Skipping build.
+[2026-11-16 08:37 UTC] [INFO] Generating OpenRouter captions for shorts missing .txt...
+[2026-11-16 08:37 UTC] [INFO] RUN [meta] attempt 1/2: generate_meta.py 
+[2026-11-16 08:37 UTC] [INFO] [meta] ok
+[2026-11-16 08:37 UTC] [INFO] Generating HD thumbnails for shorts missing .jpg...
+[2026-11-16 08:37 UTC] [INFO] thumbnails: 0 new, 5 already present
+[2026-11-16 08:37 UTC] [INFO] Snapshot: 5 short(s) on disk before push.
+[2026-11-16 08:37 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
+[2026-11-16 08:38 UTC] [WARN] git pull --rebase failed: fatal: unable to access 'https://github.com/HARRY5432/omfplays-automation.git/': Could not resolve host: github.com
