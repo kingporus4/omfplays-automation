@@ -12,13 +12,13 @@
     "last_posted": 0
   },
   "github": {
-    "runs": 144,
+    "runs": 145,
     "total_built": 0,
     "total_posted": 0,
-    "last_run_utc": "2026-12-14T13:49:30+00:00",
-    "state": "running",
-    "last_result": "running",
-    "last_note": "night upload 0 0 * * *",
+    "last_run_utc": "2026-12-14T13:49:33+00:00",
+    "state": "success",
+    "last_result": "success",
+    "last_note": "schedule",
     "host": "runnervmdxvd2",
     "last_built": 0,
     "last_posted": 0
