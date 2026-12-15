@@ -519,3 +519,23 @@ fatal: Exiting because of an unresolved conflict.
 [2026-12-15 05:30 UTC] [INFO] thumbnails: 0 new, 0 already present
 [2026-12-15 05:30 UTC] [INFO] Snapshot: 0 short(s) on disk before push.
 [2026-12-15 05:30 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
+[2026-12-15 05:30 UTC] [INFO] Pushed 0 short(s) + sidecars to GitHub.
+[2026-12-15 05:30 UTC] [INFO] Push succeeded — no new shorts were on disk.
+[2026-12-15 05:30 UTC] [INFO] Dashboard written to F:\✈Content Engine\omfplays\webapp\dashboard.html
+[2026-12-15 05:30 UTC] [INFO] Audit log written: 0 shorts built, 0 pushed to GitHub, 0 shorts remaining on disk.
+[2026-12-15 05:30 UTC] [INFO] === Startup Pipeline Finished ===
+[2026-12-15 05:30 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 4668)
+[2026-12-15 05:30 UTC] [INFO] ✅ Today's reels already processed (found in uploads.json). Nothing new to do.
+[2026-12-15 05:30 UTC] [INFO]    Upload only means Instagram reels upload — handled by GitHub node at scheduled time.
+[2026-12-15 05:35 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 6768)
+[2026-12-15 05:35 UTC] [INFO] 📋 Today's reels NOT yet processed. Starting processing pipeline...
+[2026-12-15 05:35 UTC] [INFO] === Startup Pipeline Started ===
+[2026-12-15 05:35 UTC] [INFO] Raw: 0 video(s) · 0 reels left · shorts waiting: 0
+[2026-12-15 05:35 UTC] [INFO] Building 5 missing short(s) for today...
+[2026-12-15 05:35 UTC] [INFO] RUN [build] attempt 1/2: build_shorts_omf.py --max-shorts 5
+[2026-12-15 05:35 UTC] [INFO] [build] ok
+[2026-12-15 05:35 UTC] [INFO] No shorts on disk — skipping OpenRouter captions.
+[2026-12-15 05:35 UTC] [INFO] Generating HD thumbnails for shorts missing .jpg...
+[2026-12-15 05:35 UTC] [INFO] thumbnails: 0 new, 0 already present
+[2026-12-15 05:35 UTC] [INFO] Snapshot: 0 short(s) on disk before push.
+[2026-12-15 05:35 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
