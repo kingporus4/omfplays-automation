@@ -1,7 +1,7 @@
 {
   "raw_dir": "raw",
   "output_dir": "shorts",
-  "short_seconds": 40,
+  "short_seconds": 44,
   "daily_shorts": 5,
   "batch_hours": 25,
   "start_date": "2026-10-25",
@@ -9,13 +9,14 @@
   "frame_height": 1920,
   "fit": "cover",
   "fps": 30,
-  "preset": "fast",
-  "crf": 20,
-  "max_bitrate_kbps": 6000,
+  "preset": "veryslow",
+  "crf": 18,
+  "max_bitrate_kbps": 50000,
   "video_codec": "libx264",
   "ffmpeg_threads": 0,
   "filter_threads": 1,
   "keep_audio": true,
+  "audio_bitrate_kbps": 256,
   "max_workers": 1,
   "encode_timeout_sec": 900,
   "skip_files": [],
@@ -23,7 +24,7 @@
     "https://www.youtube.com/@game_value/",
     "https://www.youtube.com/@YTrushhh/videos"
   ],
-  "download_format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best",
+  "download_format": "bestvideo[vcodec=avc1]+bestaudio[acodec=aac]/best[vcodec=avc1]+bestaudio/bestvideo+bestaudio",
   "downloads_per_run": 1,
   "download_scan_items": 10,
   "auto_download": false,
@@ -35,5 +36,12 @@
   "step_retries": 2,
   "step_retry_delay_sec": 15,
   "telegram_bot_token": "",
-  "telegram_chat_id": ""
+  "telegram_chat_id": "",
+  "watermark_removal": {
+    "enabled": true,
+    "x": 800,
+    "y": 1750,
+    "w": 250,
+    "h": 150
+  }
 }

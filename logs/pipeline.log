@@ -284,3 +284,221 @@
 [2026-11-16 08:37 UTC] [INFO] Snapshot: 5 short(s) on disk before push.
 [2026-11-16 08:37 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
 [2026-11-16 08:38 UTC] [WARN] git pull --rebase failed: fatal: unable to access 'https://github.com/HARRY5432/omfplays-automation.git/': Could not resolve host: github.com
+[2026-11-16 08:38 UTC] [WARN] git push failed (attempt 1): fatal: unable to access 'https://github.com/HARRY5432/omfplays-automation.git/': Could not resolve host: github.com
+[2026-11-16 08:38 UTC] [WARN] git push failed (attempt 2): fatal: unable to access 'https://github.com/HARRY5432/omfplays-automation.git/': Could not resolve host: github.com
+[2026-11-16 08:38 UTC] [WARN] git push still failing — changes stay local, next run retries.
+[2026-11-16 08:38 UTC] [INFO] Dashboard written to F:\✈Content Engine\omfplays\webapp\dashboard.html
+[2026-11-16 08:38 UTC] [INFO] Audit log written: 0 shorts built, 0 pushed to GitHub, 5 shorts remaining on disk.
+[2026-11-16 08:38 UTC] [INFO] === Startup Pipeline Finished ===
+[2026-11-16 11:01 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 3008)
+[2026-11-17 06:39 UTC] [WARN] Removing stale lock: pid 3008 is not running
+[2026-11-17 06:39 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 12928)
+[2026-11-17 06:39 UTC] [INFO] === Startup Pipeline Started ===
+[2026-11-17 06:39 UTC] [INFO] Raw: 3 video(s) · 99 reels left · shorts waiting: 5
+[2026-11-17 06:39 UTC] [INFO] Already 5 shorts waiting (daily cap 5). Skipping build.
+[2026-11-17 06:39 UTC] [INFO] Generating OpenRouter captions for shorts missing .txt...
+[2026-11-17 06:39 UTC] [INFO] RUN [meta] attempt 1/2: generate_meta.py 
+[2026-11-17 06:39 UTC] [INFO] [meta] ok
+[2026-11-17 06:39 UTC] [INFO] Generating HD thumbnails for shorts missing .jpg...
+[2026-11-17 06:39 UTC] [INFO] thumbnails: 0 new, 5 already present
+[2026-11-17 06:39 UTC] [INFO] Snapshot: 5 short(s) on disk before push.
+[2026-11-17 06:39 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
+2026-12-10 13:55:30 | INFO     | omfplays        | Pipeline state reset.
+2026-12-11 13:07:36 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://www.youtube.com/@game_value/
+2026-12-11 13:15:18 | INFO     | omfplays        | Skip existing: raw_0.0_44.0.mp4
+2026-12-11 13:15:18 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:15:18 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 000001ffac91e7c0] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 000001ffac91e7c0] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 000001ffac8b5800] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.19 bitrate=   0.0kbits/s speed=2.45x elapsed=0:00:00.07    
+[aac @ 000001ffae7bcb00] Qavg: 6685.886
+Conversion failed!
+
+2026-12-11 13:15:18 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:15:36 | INFO     | omfplays        | Skip existing: raw_0.0_44.0.mp4
+2026-12-11 13:15:36 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:15:37 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 000001e6a560e400] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 000001e6a560e400] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 000001e6a55a27c0] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.19 bitrate=   0.0kbits/s speed=2.32x elapsed=0:00:00.08    
+[aac @ 000001e6a55fa3c0] Qavg: 6685.886
+Conversion failed!
+
+2026-12-11 13:15:37 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:15:46 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-11 13:16:20 | INFO     | omfplays        | Downloaded video codec: av1
+2026-12-11 13:16:20 | INFO     | omfplays        | Re-encoding to H.264/AAC (vid codec: av1)...
+2026-12-11 13:20:41 | INFO     | omfplays        | Skip existing: raw_0.0_44.0.mp4
+2026-12-11 13:20:41 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:20:41 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 000001f912efbcc0] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 000001f912efbcc0] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 000001f9115c4900] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.39 bitrate=   0.0kbits/s speed=5.84x elapsed=0:00:00.06    
+[aac @ 000001f911621a00] Qavg: 3760.528
+Conversion failed!
+
+2026-12-11 13:20:41 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:27:53 | INFO     | omfplays        | Skip existing: raw_0.0_44.0.mp4
+2026-12-11 13:27:53 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:27:53 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 000002159ea06240] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 000002159ea06240] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 000002159ccbc800] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.39 bitrate=   0.0kbits/s speed= 5.8x elapsed=0:00:00.06    
+[aac @ 000002159eb8dc00] Qavg: 3760.528
+Conversion failed!
+
+2026-12-11 13:27:53 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:28:03 | INFO     | omfplays        | Skip existing: raw_0.0_44.0.mp4
+2026-12-11 13:28:03 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:28:03 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 0000022a2231f940] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 0000022a2231f940] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 0000022a22302d00] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.39 bitrate=   0.0kbits/s speed=5.86x elapsed=0:00:00.06    
+[aac @ 0000022a2236aa40] Qavg: 3760.528
+Conversion failed!
+
+2026-12-11 13:28:03 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:28:14 | INFO     | omfplays        | Skip existing: raw_0.0_44.0.mp4
+2026-12-11 13:28:14 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:28:14 | ERROR    | omfplays        | ffmpeg failed: fore EOF
+[vost#0:0/libx264 @ 000001a605ccdf00] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 000001a605ccdf00] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 000001a605c63b80] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.37 bitrate=   0.0kbits/s speed=5.36x elapsed=0:00:00.06    
+[aac @ 000001a607bcd340] Qavg: 581.602
+Conversion failed!
+
+2026-12-11 13:28:14 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:29:57 | INFO     | omfplays        | Skip existing: raw_0.0_44.0.mp4
+2026-12-11 13:29:57 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:29:58 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 0000014bdaf6c400] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 0000014bdaf6c400] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 0000014bdaf02340] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.39 bitrate=   0.0kbits/s speed=5.94x elapsed=0:00:00.06    
+[aac @ 0000014bdcdccd40] Qavg: 3760.528
+Conversion failed!
+
+2026-12-11 13:29:58 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:30:13 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-11 13:30:47 | INFO     | omfplays        | Downloaded: raw_0.0_44.0.mp4 (33.9 MB)
+2026-12-11 13:30:47 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:30:47 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 000002a5b8f7cd80] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 000002a5b8f7cd80] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 000002a5b70b1800] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.39 bitrate=   0.0kbits/s speed=4.59x elapsed=0:00:00.08    
+[aac @ 000002a5b711b900] Qavg: 3760.528
+Conversion failed!
+
+2026-12-11 13:30:47 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:31:02 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-11 13:31:35 | INFO     | omfplays        | Downloaded: raw_0.0_44.0.mp4 (33.9 MB)
+2026-12-11 13:31:35 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:31:35 | ERROR    | omfplays        | ffmpeg failed: fore EOF
+[vost#0:0/libx264 @ 000002339f26dbc0] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 000002339f26dbc0] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 000002339f203000] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.21 bitrate=   0.0kbits/s speed=3.42x elapsed=0:00:00.06    
+[aac @ 000002339f238e00] Qavg: 336.253
+Conversion failed!
+
+2026-12-11 13:31:35 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:33:30 | INFO     | omfplays        | Skip existing: raw_0.0_44.0.mp4
+2026-12-11 13:33:30 | INFO     | omfplays        | Building short: short_0.0_44.0.mp4 (0.0s-44.0s)
+2026-12-11 13:33:30 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 0000020b4e408580] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 0000020b4e408580] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 0000020b4e3c3e00] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.41 bitrate=   0.0kbits/s speed=6.18x elapsed=0:00:00.06    
+[aac @ 0000020b5028d680] Qavg: 3620.338
+Conversion failed!
+
+2026-12-11 13:33:30 | ERROR    | omfplays        | FULL PIPELINE FAILED: build step
+2026-12-11 13:33:52 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-11 13:36:29 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-11 13:37:02 | INFO     | omfplays        | Downloaded: raw_0.0_44.0.mp4 (33.9 MB)
+2026-12-11 13:37:02 | INFO     | omfplays        | DOWNLOAD COMPLETE: F:\✈Content Engine\omfplays\raw\raw_0.0_44.0.mp4
+2026-12-11 13:37:07 | INFO     | omfplays        | Building short: short_test.mp4 (0.0s-44.0s)
+2026-12-11 13:37:07 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 000002055f915bc0] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 000002055f915bc0] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 000002055f8bc300] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.39 bitrate=   0.0kbits/s speed=5.85x elapsed=0:00:00.06    
+[aac @ 000002055f8d9e80] Qavg: 3760.528
+Conversion failed!
+
+2026-12-11 13:37:07 | ERROR    | omfplays        | SHORT BUILD FAILED
+2026-12-11 13:39:02 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-11 13:39:40 | INFO     | omfplays        | Downloaded: raw_0.0_44.0.mp4 (33.9 MB)
+2026-12-11 13:39:40 | INFO     | omfplays        | DOWNLOAD COMPLETE: F:\✈Content Engine\omfplays\raw\raw_0.0_44.0.mp4
+2026-12-11 13:39:46 | INFO     | omfplays        | Building short: short_test.mp4 (0.0s-44.0s)
+2026-12-11 13:39:46 | ERROR    | omfplays        | ffmpeg failed: ore EOF
+[vost#0:0/libx264 @ 00000263f69fdd40] Task finished with error code: -22 (Invalid argument)
+[vost#0:0/libx264 @ 00000263f69fdd40] Terminating thread with return code -22 (Invalid argument)
+[out#0/mp4 @ 00000263f4c94e00] Nothing was written into output file, because at least one of its streams received no packets.
+frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=00:00:00.39 bitrate=   0.0kbits/s speed=5.46x elapsed=0:00:00.07    
+[aac @ 00000263f6b1d280] Qavg: 3760.528
+Conversion failed!
+
+2026-12-11 13:39:46 | ERROR    | omfplays        | SHORT BUILD FAILED
+2026-12-11 13:40:36 | INFO     | omfplays        | Source video codec: av1
+2026-12-11 13:40:36 | INFO     | omfplays        | Building short: short_test.mp4 (0.0s-44.0s)
+2026-12-12 09:46:22 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-12 09:46:58 | INFO     | omfplays        | Downloaded: raw_0.0_44.0.mp4 (33.9 MB)
+2026-12-12 09:46:58 | INFO     | omfplays        | DOWNLOAD COMPLETE: F:\✈Content Engine\omfplays\raw\raw_0.0_44.0.mp4
+2026-12-12 09:47:03 | INFO     | omfplays        | Source video codec: av1
+2026-12-12 09:47:03 | INFO     | omfplays        | Building short: short_test.mp4 (0.0s-44.0s)
+2026-12-12 09:57:06 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-12 09:57:30 | ERROR    | omfplays        | yt-dlp failed: .52x elapsed=0:00:14.42    
+frame= 1372 fps= 92 q=-1.0 size=   18688KiB time=00:00:22.97 bitrate=6663.7kbits/s speed=1.54x elapsed=0:00:14.94    
+frame= 1405 fps= 91 q=-1.0 size=   19456KiB time=00:00:23.53 bitrate=6772.5kbits/s speed=1.52x elapsed=0:00:15.45    
+frame= 1461 fps= 91 q=-1.0 size=   20224KiB time=00:00:24.45 bitrate=6775.0kbits/s speed=1.53x elapsed=0:00:15.97    
+frame= 1509 fps= 91 q=-1.0 size=   20736KiB time=00:00:25.25 bitrate=6726.4kbits/s speed=1.53x elapsed=0:00:16.49    
+
+2026-12-12 09:57:30 | ERROR    | omfplays        | DOWNLOAD FAILED
+2026-12-12 09:57:52 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-12 09:57:55 | ERROR    | omfplays        | yt-dlp failed: WARNING: [youtube] No supported JavaScript runtime could be found. Only deno is enabled by default; to use another runtime add  --js-runtimes RUNTIME[:PATH]  to your command/config. YouTube extraction without a JS runtime has been deprecated, and some formats may be missing. See  https://github.com/yt-dlp/yt-dlp/wiki/EJS  for details on installing one
+
+2026-12-12 09:57:55 | ERROR    | omfplays        | DOWNLOAD FAILED
+[2026-12-15 05:28 UTC] [ERROR] FATAL: config.json is invalid JSON: Unexpected UTF-8 BOM (decode using utf-8-sig): line 1 column 1 (char 0)
+[2026-12-15 05:29 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 4748)
+[2026-12-15 05:29 UTC] [INFO] 📋 Today's reels NOT yet processed. Starting processing pipeline...
+[2026-12-15 05:29 UTC] [INFO] === Startup Pipeline Started ===
+[2026-12-15 05:29 UTC] [INFO] Raw: 0 video(s) · 0 reels left · shorts waiting: 0
+[2026-12-15 05:29 UTC] [INFO] Building 5 missing short(s) for today...
+[2026-12-15 05:29 UTC] [INFO] RUN [build] attempt 1/2: build_shorts_omf.py --max-shorts 5
+[2026-12-15 05:29 UTC] [INFO] [build] ok
+[2026-12-15 05:29 UTC] [INFO] No shorts on disk — skipping OpenRouter captions.
+[2026-12-15 05:29 UTC] [INFO] Generating HD thumbnails for shorts missing .jpg...
+[2026-12-15 05:29 UTC] [INFO] thumbnails: 0 new, 0 already present
+[2026-12-15 05:29 UTC] [INFO] Snapshot: 0 short(s) on disk before push.
+[2026-12-15 05:29 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
+[2026-12-15 05:29 UTC] [WARN] git add failed (shorts/state/webapp): fatal: pathspec 'shorts' did not match any files
+[2026-12-15 05:29 UTC] [INFO] Dashboard written to F:\✈Content Engine\omfplays\webapp\dashboard.html
+[2026-12-15 05:29 UTC] [INFO] Audit log written: 0 shorts built, 0 pushed to GitHub, 0 shorts remaining on disk.
+[2026-12-15 05:29 UTC] [INFO] === Startup Pipeline Finished ===
+[2026-12-15 05:29 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 1136)
+[2026-12-15 05:29 UTC] [INFO] ✅ Today's reels already processed (found in uploads.json). Nothing new to do.
+[2026-12-15 05:29 UTC] [INFO]    Upload only means Instagram reels upload — handled by GitHub node at scheduled time.
+[2026-12-15 05:29 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 3908)
+[2026-12-15 05:29 UTC] [INFO] 📋 Today's reels NOT yet processed. Starting processing pipeline...
+[2026-12-15 05:29 UTC] [INFO] === Startup Pipeline Started ===
+[2026-12-15 05:29 UTC] [INFO] Raw: 0 video(s) · 0 reels left · shorts waiting: 0
+[2026-12-15 05:29 UTC] [INFO] Building 5 missing short(s) for today...
+[2026-12-15 05:29 UTC] [INFO] RUN [build] attempt 1/2: build_shorts_omf.py --max-shorts 5
+[2026-12-15 05:29 UTC] [INFO] [build] ok
+[2026-12-15 05:29 UTC] [INFO] No shorts on disk — skipping OpenRouter captions.
+[2026-12-15 05:29 UTC] [INFO] Generating HD thumbnails for shorts missing .jpg...
+[2026-12-15 05:29 UTC] [INFO] thumbnails: 0 new, 0 already present
+[2026-12-15 05:29 UTC] [INFO] Snapshot: 0 short(s) on disk before push.
+[2026-12-15 05:29 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
+[2026-12-15 05:29 UTC] [WARN] git pull --rebase failed: error: Pulling is not possible because you have unmerged files.
+hint: Fix them up in the work tree, and then use 'git add/rm <file>'
+hint: as appropriate to mark resolution and make a commit.
+fatal: Exiting because of an unresolved conflict.

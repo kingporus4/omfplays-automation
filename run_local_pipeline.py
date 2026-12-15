@@ -748,6 +748,34 @@ def main() -> int:
     else:
         log("--ignore-lock: running without the lock", "WARN")
 
+    # ✅ Step 2: Check "Have Today's Reels Been Processed?"
+    from pathlib import Path
+    import json
+    STATE_DIR = Path(__file__).resolve().parent / "state"
+    uploads_path = STATE_DIR / "uploads.json"
+    today = __import__("datetime").datetime.now().strftime("%Y-%m-%d")
+    
+    have_been_processed = False
+    if uploads_path.exists():
+        try:
+            uploads = json.loads(uploads_path.read_text(encoding="utf-8"))
+            for key, rec in uploads.items():
+                if key.startswith(today + "#") and rec.get("status") == "posted":
+                    have_been_processed = True
+                    break
+        except Exception:
+            pass
+    
+    if have_been_processed:
+        log("✅ Today's reels already processed (found in uploads.json). Nothing new to do.", "INFO")
+        log("   Upload only means Instagram reels upload — handled by GitHub node at scheduled time.", "INFO")
+        lock.release()
+        write_heartbeat(online=False)
+        print("✅ Today's reels already processed. Exiting cleanly.", flush=True)
+        return 0
+    
+    log("📋 Today's reels NOT yet processed. Starting processing pipeline...", "INFO")
+
     result = "ok"
     rc = 0
     stats: dict = {}

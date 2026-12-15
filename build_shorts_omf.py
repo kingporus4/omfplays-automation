@@ -154,9 +154,18 @@ def build_filter_chain(cfg: dict, src_w: int, src_h: int) -> str:
     target_h = int(cfg.get("frame_height", 1920))
     fps = cfg.get("fps", 30)
 
+    filters = []
+    wm = cfg.get("watermark_removal", {})
+    if wm.get("enabled") and wm.get("x") is not None and wm.get("y") is not None \
+            and wm.get("w") is not None and wm.get("h") is not None:
+        filters.append(
+            f"delogo=x={int(wm['x'])}:y={int(wm['y'])}:"
+            f"w={int(wm['w'])}:h={int(wm['h'])}"
+        )
+
     if src_w > src_h:
         # top half -> right, bottom half -> left (transpose=1 rotates clockwise)
-        return (
+        vf = (
             f"fps={fps},split=2[top][bot],"
             f"[top]crop={src_w}:{src_h // 2}:0:0[topc],"
             f"[bot]crop={src_w}:{src_h // 2}:0:{src_h // 2}[botc],"
@@ -166,14 +175,18 @@ def build_filter_chain(cfg: dict, src_w: int, src_h: int) -> str:
             f"crop={target_w}:{target_h},format=yuv420p"
         )
     if str(cfg.get("fit", "cover")) == "cover":
-        return (
+        vf = (
             f"fps={fps},scale={target_w}:{target_h}:force_original_aspect_ratio=increase,"
             f"crop={target_w}:{target_h},format=yuv420p"
         )
-    return (
-        f"fps={fps},scale={target_w}:{target_h}:force_original_aspect_ratio=decrease,"
-        f"pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2:black,format=yuv420p"
-    )
+    else:
+        vf = (
+            f"fps={fps},scale={target_w}:{target_h}:force_original_aspect_ratio=decrease,"
+            f"pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2:black,format=yuv420p"
+        )
+    if filters:
+        return ",".join(filters) + "," + vf
+    return vf
 
 
 def build_cut_command(cfg: dict, src: Path, start: float, dur: float,
@@ -181,7 +194,8 @@ def build_cut_command(cfg: dict, src: Path, start: float, dur: float,
     cmd = [ffmpeg, "-y", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", str(src)]
     cmd += ["-vf", build_filter_chain(cfg, src_w, src_h)]
     if bool(cfg.get("keep_audio", True)):
-        cmd += ["-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2"]
+        audio_bitrate = int(cfg.get("audio_bitrate_kbps", 256))
+        cmd += ["-c:a", "aac", "-b:a", f"{audio_bitrate}k", "-ar", "44100", "-ac", "2"]
     else:
         cmd += ["-an"]
     cmd += [
