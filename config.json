@@ -29,7 +29,6 @@
   "downloads_per_run": 1,
   "download_scan_items": 10,
   "auto_download": true,
-  "download_when_remaining_below": 5,
   "max_posts_per_run": 2,
   "slot_due_window_min": 360,
   "max_push_mb": 90,

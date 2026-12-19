@@ -146,21 +146,22 @@ def reels_check(cfg: dict) -> dict:
 # ---------------------------------------------------------------------------
 
 def download_check(cfg: dict) -> dict:
-    """Does the raw library need a download before processing?"""
+    """Does the raw library need a download before processing?
+
+    Downloads are a batch: one download brings a video with many slices.
+    Download only when no slices are left at all, never just because the
+    count is "low".
+    """
     import pipeline_status as ps
 
-    daily = int(cfg.get("daily_shorts", 5) or 5)
     raw = ps.raw_counts()
     slices_left = int(raw.get("slices_left") or 0)
-    below = int(cfg.get("download_when_remaining_below", 0) or 0)
-    threshold = max(daily, below)
 
     if not bool(cfg.get("auto_download", False)):
         return {
             "ok": slices_left > 0,
             "needed": False,
             "detail": f"auto download off; {slices_left} slice(s) left",
-            "why": "auto_download is false",
         }
     if raw["total"] == 0:
         return {
@@ -168,16 +169,16 @@ def download_check(cfg: dict) -> dict:
             "needed": True,
             "detail": "raw/ is empty - need to download footage",
         }
-    if slices_left < threshold:
+    if slices_left <= 0:
         return {
             "ok": False,
             "needed": True,
-            "detail": f"only {slices_left} slice(s) left (want at least {threshold})",
+            "detail": "0 slices left in raw - need to download footage",
         }
     return {
         "ok": True,
         "needed": False,
-        "detail": f"{slices_left} slice(s) left (want at least {threshold})",
+        "detail": f"{slices_left} slice(s) left - no download needed",
     }
 
 

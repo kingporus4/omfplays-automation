@@ -64,9 +64,9 @@ DEFAULT_SLOTS = [
     {"time": "07:30", "label": "EST 9 PM - Late peak", "node": "github"},
 ]
 
-RETRY_DELAY_SEC = 10
+RETRY_DELAY_SEC = int(os.getenv("UPLOAD_RETRY_DELAY_SEC", "10"))
 MAX_UPLOAD_RETRIES = 2
-BETWEEN_POSTS_SECS = 600
+BETWEEN_POSTS_SECS = int(os.getenv("UPLOAD_BETWEEN_POSTS_SECS", "600"))
 
 for _stream in (sys.stdout, sys.stderr):
     try:
@@ -481,6 +481,22 @@ def main() -> int:
         atomic_write_json(UPLOADS_PATH, uploads)
         posted_count += 1
         print(f"  POSTED media_pk={uploads[key]['media_pk']}", flush=True)
+
+        # The reel is posted and the ledger is saved: delete the local copy now.
+        # This runs right after a safe record, so a crash later in the run can
+        # never post the same reel twice or leave it behind.
+        files = [Path(item["video"])]
+        if item.get("cover"):
+            files.append(Path(item["cover"]))
+        if item.get("caption_file"):
+            files.append(Path(item["caption_file"]))
+        for f in files:
+            try:
+                if f.exists():
+                    f.unlink()
+                    print(f"  deleted {f.name}", flush=True)
+            except OSError as e:
+                print(f"  WARNING: could not delete {f.name}: {e}", flush=True)
 
     totals = sum(
         1 for k, v in uploads.items()

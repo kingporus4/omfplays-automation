@@ -95,11 +95,11 @@ jobs:
           python -u upload_shorts.py "${args[@]}"
 
       - name: Remove posted reels from the repo
-        if: ${{ inputs.dry_run != true && steps.gate.outputs.paused != 'true' }}
+        if: ${{ always() && inputs.dry_run != true && steps.gate.outputs.paused != 'true' }}
         run: python -u cleanup_shorts.py
 
       - name: Commit posted ledger and removed reels
-        if: ${{ inputs.dry_run != true && steps.gate.outputs.paused != 'true' }}
+        if: ${{ always() && inputs.dry_run != true && steps.gate.outputs.paused != 'true' }}
         run: |
           git config user.name "omfplays-bot"
           git config user.email "omfplays-bot@users.noreply.github.com"
