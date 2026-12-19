@@ -750,6 +750,11 @@ def print_checker_result(entry: dict) -> None:
     print(rule)
     print(f"  {'check time':<16}: {entry['time_ist']}")
     print(
+        f"  {'downloads':<16}: {'YES' if entry.get('downloads_ok') else 'NO'}"
+        f" - {entry.get('downloads_detail', '')}"
+    )
+    print(f"  {'download action':<16}: {entry.get('downloads_action', '')}")
+    print(
         f"  {'reels processed':<16}: {'YES' if entry['reels_processed'] else 'NO'}"
         f" - {entry['reels_detail']}"
     )
@@ -781,10 +786,13 @@ def main() -> int:
 
     if args.dry_run:
         print_startup_summary(cfg)
+        d = checker.download_check(cfg)
         r = checker.reels_check(cfg)
         g = checker.github_check()
         print("CHECKER (preview, nothing changed)")
         print("-" * 52)
+        print(f"  {'downloads':<16}: {'YES' if d.get('ok') else 'NO'} - {d['detail']}")
+        print(f"  {'download action':<16}: {'download needed' if d.get('needed') else 'no download needed'}")
         print(f"  {'reels processed':<16}: {'YES' if r['processed'] else 'NO'} - {r['detail']}")
         print(f"  {'github pushed':<16}: {'YES' if g['pushed'] else 'NO'} - {g['detail']}")
         print()
@@ -818,6 +826,44 @@ def main() -> int:
             )
         except Exception as e:
             log(f"CHECK sync failed: {e}", "WARN")
+
+        # ── CHECKER 0: download step - is there enough raw footage? ──
+        downloads_ok: bool = False
+        downloads_detail = ""
+        downloads_action = ""
+        dl = checker.download_check(cfg)
+        downloads_detail = dl["detail"]
+        if dl["needed"]:
+            log(f"CHECK download: NO - {dl['detail']} - downloading raw footage.")
+            before_dl = ps.raw_counts()
+            rc_dl = run_step(
+                "download",
+                "download_channels.py",
+                args=["--max-downloads", str(int(cfg.get("downloads_per_run", 1) or 1))],
+                retries=int(cfg.get("step_retries", 2)),
+                delay=int(cfg.get("step_retry_delay_sec", 15)),
+            )
+            after_dl = ps.raw_counts()
+            gained = int(after_dl.get("slices_left", 0)) - int(before_dl.get("slices_left", 0))
+            downloads_ok = rc_dl == 0 and int(after_dl.get("slices_left", 0)) >= int(before_dl.get("slices_left", 0))
+            downloads_detail = f"{after_dl.get('slices_left', 0)} slice(s) left after download"
+            if rc_dl == 0:
+                downloads_action = f"downloaded ({gained:+d} slices, {after_dl.get('slices_left', 0)} left)"
+            else:
+                downloads_action = "download failed"
+                result = "failed"
+                rc = 1
+                log("Download step failed - continuing with existing raw footage.", "WARN")
+        else:
+            downloads_ok = bool(dl.get("ok"))
+            log(
+                f"CHECK download: {'YES' if downloads_ok else 'NO'} - {dl['detail']} "
+                "- no download needed."
+            )
+            if not bool(cfg.get("auto_download", False)):
+                downloads_action = "skipped (auto download off)"
+            else:
+                downloads_action = "skipped (enough raw)"
 
         # ── CHECKER 1: are today's reels processed? ──
         reels = checker.reels_check(cfg)
@@ -904,6 +950,9 @@ def main() -> int:
             github_action=github_action,
             run_needed=run_needed,
             result=result,
+            downloads_ok=downloads_ok,
+            downloads_detail=downloads_detail,
+            downloads_action=downloads_action,
         )
         print_checker_result(entry)
     except Exception as e:

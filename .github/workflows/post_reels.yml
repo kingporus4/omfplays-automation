@@ -1,7 +1,8 @@
-name: Post reels (GitHub node)
+name: Upload reels only (GitHub node)
 
-# Day N: local PC builds reels and pushes them here.
-# Day N+1: this workflow uploads them at the 5 slots in slots.json.
+# This node ONLY uploads reels. No download, no build, no captions, no
+# thumbnails - all processing happens on the local PC (day N).
+# Day N+1: this workflow uploads the ready reels at the 5 slots in slots.json.
 # Slots are IST 03:30, 04:30, 05:30, 06:30, 07:30 = EST 5 PM to 9 PM
 # = 22:00, 23:00, 00:00, 01:00, 02:00 UTC. The local PC never uploads.
 
@@ -66,9 +67,9 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install dependencies
+      - name: Install upload-only dependency
         if: steps.gate.outputs.paused != 'true'
-        run: pip install -r requirements.txt
+        run: pip install instagrapi python-dotenv
 
       - name: Write Instagram cookies (optional)
         if: steps.gate.outputs.paused != 'true'

@@ -142,6 +142,46 @@ def reels_check(cfg: dict) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# CHECK 0: is there enough raw footage? (download step)
+# ---------------------------------------------------------------------------
+
+def download_check(cfg: dict) -> dict:
+    """Does the raw library need a download before processing?"""
+    import pipeline_status as ps
+
+    daily = int(cfg.get("daily_shorts", 5) or 5)
+    raw = ps.raw_counts()
+    slices_left = int(raw.get("slices_left") or 0)
+    below = int(cfg.get("download_when_remaining_below", 0) or 0)
+    threshold = max(daily, below)
+
+    if not bool(cfg.get("auto_download", False)):
+        return {
+            "ok": slices_left > 0,
+            "needed": False,
+            "detail": f"auto download off; {slices_left} slice(s) left",
+            "why": "auto_download is false",
+        }
+    if raw["total"] == 0:
+        return {
+            "ok": False,
+            "needed": True,
+            "detail": "raw/ is empty - need to download footage",
+        }
+    if slices_left < threshold:
+        return {
+            "ok": False,
+            "needed": True,
+            "detail": f"only {slices_left} slice(s) left (want at least {threshold})",
+        }
+    return {
+        "ok": True,
+        "needed": False,
+        "detail": f"{slices_left} slice(s) left (want at least {threshold})",
+    }
+
+
+# ---------------------------------------------------------------------------
 # CHECK 2: pushed to GitHub?
 # ---------------------------------------------------------------------------
 
@@ -234,6 +274,9 @@ def record(
     github_action: str,
     run_needed: bool,
     result: str = "ok",
+    downloads_ok: bool = False,
+    downloads_detail: str = "",
+    downloads_action: str = "",
 ) -> dict:
     """Append one entry to the checker timeline and update the last check time."""
     data = load()
@@ -245,6 +288,9 @@ def record(
     entry = {
         "time_utc": utc.isoformat(timespec="seconds"),
         "time_ist": ist.strftime("%Y-%m-%d %H:%M IST"),
+        "downloads_ok": bool(downloads_ok),
+        "downloads_detail": downloads_detail,
+        "downloads_action": downloads_action,
         "reels_processed": bool(reels_processed),
         "reels_detail": reels_detail,
         "reels_action": reels_action,
@@ -261,6 +307,9 @@ def record(
         "last_check_utc": entry["time_utc"],
         "last_check_ist": entry["time_ist"],
         "last_result": result,
+        "last_downloads_ok": entry["downloads_ok"],
+        "last_downloads_detail": downloads_detail,
+        "last_downloads_action": downloads_action,
         "last_reels_processed": entry["reels_processed"],
         "last_reels_detail": reels_detail,
         "last_reels_action": reels_action,
@@ -281,6 +330,9 @@ def facts() -> dict:
     return {
         "checked": True,
         "last_check_ist": data.get("last_check_ist", "never"),
+        "downloads_ok": bool(data.get("last_downloads_ok")),
+        "downloads_detail": data.get("last_downloads_detail", ""),
+        "downloads_action": data.get("last_downloads_action", ""),
         "reels_processed": bool(data.get("last_reels_processed")),
         "reels_detail": data.get("last_reels_detail", ""),
         "reels_action": data.get("last_reels_action", ""),
