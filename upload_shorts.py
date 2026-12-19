@@ -385,6 +385,10 @@ def main() -> int:
     now = datetime.now(IST)
     date_str = now.strftime("%Y-%m-%d")
 
+    if bool(load_json(HERE / "config.json", {}).get("paused", False)) and not args.dry_run:
+        print("PAUSED - automation is off (config.json paused=true). Nothing uploaded.", flush=True)
+        return 0
+
     plan = build_plan(
         node, date_str, now,
         any_node=args.any_node, force_now=args.now, only_slot=args.slot,

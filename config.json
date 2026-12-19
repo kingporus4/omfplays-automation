@@ -1,4 +1,5 @@
 {
+  "paused": true,
   "raw_dir": "raw",
   "output_dir": "shorts",
   "short_seconds": 44,

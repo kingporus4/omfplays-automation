@@ -49,16 +49,29 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check paused switch
+        id: gate
+        run: |
+          if grep -q '"paused": true' config.json; then
+            echo "PAUSED - config.json paused=true, nothing will run."
+            echo "paused=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "paused=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up Python
+        if: steps.gate.outputs.paused != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install dependencies
+        if: steps.gate.outputs.paused != 'true'
         run: pip install -r requirements.txt
 
       - name: Write Instagram cookies (optional)
+        if: steps.gate.outputs.paused != 'true'
         env:
           IG_COOKIES: ${{ secrets.IG_PUBLISHER_COOKIES }}
         run: |
@@ -68,6 +81,7 @@ jobs:
           fi
 
       - name: Post due slot
+        if: steps.gate.outputs.paused != 'true'
         env:
           DRY_RUN: ${{ inputs.dry_run }}
           SLOT: ${{ inputs.slot }}
@@ -80,11 +94,11 @@ jobs:
           python -u upload_shorts.py "${args[@]}"
 
       - name: Remove posted reels from the repo
-        if: ${{ inputs.dry_run != true }}
+        if: ${{ inputs.dry_run != true && steps.gate.outputs.paused != 'true' }}
         run: python -u cleanup_shorts.py
 
       - name: Commit posted ledger and removed reels
-        if: ${{ inputs.dry_run != true }}
+        if: ${{ inputs.dry_run != true && steps.gate.outputs.paused != 'true' }}
         run: |
           git config user.name "omfplays-bot"
           git config user.email "omfplays-bot@users.noreply.github.com"

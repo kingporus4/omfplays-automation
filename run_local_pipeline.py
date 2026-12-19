@@ -802,6 +802,11 @@ def main() -> int:
     stats: dict = {}
     pushed_stems: list[str] = []
     try:
+        if bool(cfg.get("paused", False)):
+            log("PAUSED: automation is off (config.json paused=true). No processing, no push.")
+            print("PAUSED: nothing will run until config.json paused is set to false.", flush=True)
+            return 0
+
         write_heartbeat(online=True)
 
         # ── CHECKER 0: pull upload results from GitHub (state + removed reels) ──

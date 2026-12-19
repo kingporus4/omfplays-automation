@@ -1,13 +1,14 @@
 {
   "local": {
-    "runs": 6,
+    "runs": 0,
     "total_built": 0,
     "total_posted": 0,
-    "last_run_utc": "2026-12-19T07:13:53+00:00",
-    "state": "ok",
-    "last_result": "ok",
-    "last_note": "shorts waiting: 0",
-    "host": "DESKTOP-P2BV721",
-    "last_built": 0
+    "last_run_utc": null
+  },
+  "github": {
+    "runs": 0,
+    "total_built": 0,
+    "total_posted": 0,
+    "last_run_utc": null
   }
 }

@@ -507,6 +507,8 @@ def record_node_run(
 
 def attention(snap: dict) -> list[str]:
     """Everything a human should act on, in priority order."""
+    if snap.get("paused"):
+        return ["automation is PAUSED - set paused=false in config.json to start"]
     items = []
     rows = snap["slots_today"]
 
@@ -587,6 +589,7 @@ def snapshot() -> dict:
 
     snap = {
         "node": NODE,
+        "paused": bool(load_config().get("paused", False)),
         "now_ist": now.strftime("%Y-%m-%d %H:%M IST"),
         "date": date_str,
         "raw": raw,
