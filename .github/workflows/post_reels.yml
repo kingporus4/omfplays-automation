@@ -40,8 +40,9 @@ jobs:
     env:
       PIPELINE_NODE: github
       PYTHONUNBUFFERED: "1"
+      # Instagram login uses cookies only. IG_PUBLISHER_USER is optional and
+      # only checks the logged-in account name.
       IG_PUBLISHER_USER: ${{ secrets.IG_PUBLISHER_USER }}
-      IG_PUBLISHER_PASSWORD: ${{ secrets.IG_PUBLISHER_PASSWORD }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
     steps:
@@ -71,15 +72,17 @@ jobs:
         if: steps.gate.outputs.paused != 'true'
         run: pip install instagrapi python-dotenv
 
-      - name: Write Instagram cookies (optional)
+      - name: Write Instagram cookies from secret
         if: steps.gate.outputs.paused != 'true'
         env:
           IG_COOKIES: ${{ secrets.IG_PUBLISHER_COOKIES }}
         run: |
-          if [ -n "$IG_COOKIES" ]; then
-            printf '%s' "$IG_COOKIES" > publisher_cookies.json
-            echo "publisher_cookies.json written from secret"
+          if [ -z "$IG_COOKIES" ]; then
+            echo "ERROR: IG_PUBLISHER_COOKIES secret is missing. Add the cookie JSON or sessionid."
+            exit 1
           fi
+          printf '%s' "$IG_COOKIES" > publisher_cookies.json
+          echo "publisher_cookies.json written from secret"
 
       - name: Post due slot
         if: steps.gate.outputs.paused != 'true'

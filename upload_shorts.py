@@ -36,7 +36,7 @@ except Exception:
 
 try:
     from instagrapi import Client
-    from instagrapi.exceptions import BadPassword, ChallengeRequired, ClientThrottledError
+    from instagrapi.exceptions import ClientThrottledError
 except ImportError as e:  # pragma: no cover - dependency guard
     print(f"ERROR: instagrapi is not installed ({e}). Run: pip install -r requirements.txt", flush=True)
     raise SystemExit(1)
@@ -48,7 +48,6 @@ HERE = Path(__file__).resolve().parent
 STATE_DIR = HERE / "state"
 SHORTS_DIR = HERE / "shorts"
 UPLOADS_PATH = STATE_DIR / "uploads.json"
-PUBLISHER_AUTH = HERE / "publisher_auth.json"
 PUBLISHER_SESSION = HERE / "publisher_session.json"
 PUBLISHER_COOKIES = HERE / "publisher_cookies.json"
 SLOTS_PATH = HERE / "slots.json"
@@ -244,99 +243,93 @@ def due_plan(node: str, now: datetime | None = None) -> list[dict]:
 # INSTAGRAM
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def load_auth() -> tuple[str | None, str | None]:
-    user = os.environ.get("IG_PUBLISHER_USER")
-    pw = os.environ.get("IG_PUBLISHER_PASSWORD")
-    if user and pw:
-        return user, pw
-    if PUBLISHER_AUTH.exists():
+def _extract_sessionid(data) -> str | None:
+    """Pull the sessionid value out of any cookie format we accept."""
+    if isinstance(data, str):
+        s = data.strip().strip('"').strip("'")
+        if s.lower().startswith("sessionid="):
+            s = s.split("=", 1)[1]
+        s = s.split(";", 1)[0].strip()
+        return s or None
+    if isinstance(data, list):
+        # browser export: [{"name": "sessionid", "value": "..."}, ...]
+        for c in data:
+            if isinstance(c, dict) and str(c.get("name", "")).lower() == "sessionid":
+                v = c.get("value")
+                if v:
+                    return str(v)
+        return None
+    if isinstance(data, dict):
+        # flat dict, instagrapi settings {"cookies": {...}}, or single cookie object
+        v = data.get("sessionid")
+        if isinstance(v, str) and v:
+            return v
+        if "cookies" in data:
+            sid = _extract_sessionid(data["cookies"])
+            if sid:
+                return sid
+        if str(data.get("name", "")).lower() == "sessionid" and data.get("value"):
+            return str(data["value"])
+    return None
+
+
+def load_sessionid() -> tuple[str | None, str]:
+    """Find the Instagram sessionid from env/secret or cookie files."""
+    env_cookies = (os.environ.get("IG_PUBLISHER_COOKIES") or "").strip()
+    if env_cookies:
         try:
-            d = json.loads(PUBLISHER_AUTH.read_text(encoding="utf-8"))
-            if d.get("username") and d.get("password"):
-                return d["username"], d["password"]
+            data = json.loads(env_cookies)
         except Exception:
-            pass
-    return None, None
+            data = env_cookies  # raw sessionid string
+        sid = _extract_sessionid(data)
+        if sid:
+            return sid, "IG_PUBLISHER_COOKIES env/secret"
+
+    for path in (PUBLISHER_COOKIES, PUBLISHER_SESSION):
+        if not path.exists():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"WARNING: could not read {path.name}: {e}", flush=True)
+            continue
+        sid = _extract_sessionid(data)
+        if sid:
+            return sid, path.name
+    return None, ""
 
 
-def login(challenge_code: str | None = None, expected_user: str | None = None):
-    user, pw = load_auth()
-    if not user or not pw:
-        print("ERROR: no publisher credentials (publisher_auth.json / IG_PUBLISHER_*).", flush=True)
+def login(expected_user: str | None = None):
+    """Log in with Instagram cookies only (sessionid). No password login."""
+    sid, source = load_sessionid()
+    if not sid:
+        print(
+            "ERROR: no Instagram cookies found "
+            "(publisher_cookies.json or IG_PUBLISHER_COOKIES secret). Password login is not used.",
+            flush=True,
+        )
         sys.exit(1)
 
     cl = Client()
-
-    def verified(client) -> bool:
-        expected = (expected_user or user).strip().lower()
-        if expected and client.username and client.username.lower() != expected:
-            print(f"ERROR: logged in as @{client.username}, expected @{user}.", flush=True)
-            return False
-        return True
-
-    # 1. cookie login
-    if PUBLISHER_COOKIES.exists():
-        try:
-            raw = json.loads(PUBLISHER_COOKIES.read_text(encoding="utf-8"))
-            items = raw if isinstance(raw, list) else raw.get("cookies", [])
-            sid = next(
-                (c.get("value") for c in items
-                 if isinstance(c, dict) and c.get("name") == "sessionid"),
-                None,
-            )
-            if sid:
-                cl.login_by_sessionid(sid)
-                if verified(cl):
-                    cl.dump_settings(PUBLISHER_SESSION)
-                    return cl
-        except ClientThrottledError:
-            print("ERROR: Instagram is rate-limiting logins (429).", flush=True)
-            sys.exit(3)
-        except Exception:
-            pass
-
-    # 2. saved session
-    if PUBLISHER_SESSION.exists():
-        try:
-            cl.load_settings(PUBLISHER_SESSION)
-            cl.login(user, pw)
-            if verified(cl):
-                cl.dump_settings(PUBLISHER_SESSION)
-                return cl
-        except ClientThrottledError:
-            print("ERROR: Instagram is rate-limiting logins (429).", flush=True)
-            sys.exit(3)
-        except Exception:
-            pass
-
-    # 3. password login
     try:
-        cl.login(user, pw)
-    except BadPassword:
-        print("ERROR: Instagram rejected the password.", flush=True)
-        sys.exit(1)
-    except ChallengeRequired:
-        print("Instagram wants a verification code (new device).", flush=True)
-        PUBLISHER_SESSION.unlink(missing_ok=True)
-        if not challenge_code:
-            print("Re-run with: --code 123456", flush=True)
-            sys.exit(2)
-        try:
-            cl.challenge_resolve(challenge_code)
-        except Exception as e:
-            print(f"ERROR: challenge failed ({e})", flush=True)
-            sys.exit(1)
+        cl.login_by_sessionid(sid)
     except ClientThrottledError:
         print("ERROR: Instagram is rate-limiting logins (429).", flush=True)
         sys.exit(3)
     except Exception as e:
-        print(f"ERROR: login failed ({e})", flush=True)
-        sys.exit(1)
+        print(f"ERROR: cookie login failed ({source}): {str(e)[:200]}", flush=True)
+        print(
+            "       Refresh the cookies (publisher_cookies.json or the IG_PUBLISHER_COOKIES secret) "
+            "with a new sessionid.",
+            flush=True,
+        )
+        sys.exit(2)
 
-    if not verified(cl):
+    expected = (expected_user or os.environ.get("IG_PUBLISHER_USER") or "").strip().lower()
+    if expected and cl.username and cl.username.lower() != expected:
+        print(f"ERROR: logged in as @{cl.username}, expected @{expected}.", flush=True)
         sys.exit(4)
-
-    cl.dump_settings(PUBLISHER_SESSION)
+    print(f"logged in with cookies from {source} as @{getattr(cl, 'username', '?')}", flush=True)
     return cl
 
 
@@ -375,8 +368,8 @@ def main() -> int:
     ap.add_argument("--now", action="store_true", help="ignore slot time (still respects ownership)")
     ap.add_argument("--any-node", action="store_true", help="post slots owned by the other node too")
     ap.add_argument("--slot", type=int, default=None, help="only this slot index")
-    ap.add_argument("--code", default=None, help="Instagram challenge code")
-    ap.add_argument("--publisher-user", default=None)
+    ap.add_argument("--code", default=None, help="ignored (cookie login only)")
+    ap.add_argument("--publisher-user", default=None, help="expected username check (optional)")
     ap.add_argument("--max-posts", type=int, default=None, help="cap posts this run")
     ap.add_argument("--node", default=NODE, help="node identity (local/github)")
     args = ap.parse_args()
@@ -422,7 +415,7 @@ def main() -> int:
         print("Nothing due for this node right now.", flush=True)
         return 0
 
-    cl = login(args.code, args.publisher_user)
+    cl = login(args.publisher_user)
     print(f"logged in as @{getattr(cl, 'username', '?')}", flush=True)
 
     uploads = load_json(UPLOADS_PATH, {})
