@@ -15,6 +15,7 @@ Reliability notes
 import html
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -56,7 +57,7 @@ def _should_send(key: str) -> bool:
 # SENDING
 # ════════════════════════════════════════════════════════════════════════════════
 
-def _send(text: str, key: str | None = None) -> bool:
+def _send(text: str, key: str | None = None, reply_markup: dict | None = None) -> bool:
     """Send one HTML message. Never raises."""
     if key is not None and not _should_send(key):
         print(f"telegram: suppressed duplicate alert ({key})", flush=True)
@@ -66,14 +67,15 @@ def _send(text: str, key: str | None = None) -> bool:
         return False
 
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    payload = json.dumps(
-        {
-            "chat_id": CHAT_ID,
-            "text": text,
-            "parse_mode": "HTML",
-            "disable_web_page_preview": True,
-        }
-    ).encode("utf-8")
+    body = {
+        "chat_id": CHAT_ID,
+        "text": text,
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+    }
+    if reply_markup:
+        body["reply_markup"] = reply_markup
+    payload = json.dumps(body).encode("utf-8")
 
     for attempt in (1, 2):
         try:
@@ -380,24 +382,147 @@ def notify_run_summary(summary: str) -> bool:
     return _pre(summary, key="run_summary")
 
 
-def notify_startup_check(entry: dict, ready: int = 0, goal: int = 5, slices_left: int = 0) -> bool:
-    """Plain startup checker result sent to Telegram on every run."""
-    lines = [
-        f"time       : {entry.get('time_ist', '')}",
-        f"downloads  : {'YES' if entry.get('downloads_ok') else 'NO'} - {entry.get('downloads_detail', '')}",
-        f"action     : {entry.get('downloads_action', '')}",
-        f"reels      : {'YES' if entry.get('reels_processed') else 'NO'} - {entry.get('reels_detail', '')}",
-        f"action     : {entry.get('reels_action', '')}",
-        f"ready      : {ready}/{goal} for the next GitHub upload day",
-        f"slices left: {slices_left}",
-        f"github     : {'YES' if entry.get('github_pushed') else 'NO'} - {entry.get('github_detail', '')}",
-        f"action     : {entry.get('github_action', '')}",
-        f"result     : {entry.get('result', '')}",
+HERE = Path(__file__).resolve().parent
+
+
+def _repo_web_url() -> str | None:
+    """GitHub web URL of this repo, from the git remote (for button links)."""
+    try:
+        remote = subprocess.run(
+            ["git", "config", "--get", "remote.origin.url"],
+            cwd=str(HERE), capture_output=True, text=True, timeout=10,
+        ).stdout.strip()
+    except Exception:
+        return None
+    if not remote:
+        return None
+    if remote.startswith("git@") and ":" in remote:
+        host, path = remote[4:].split(":", 1)
+        remote = f"https://{host}/{path}"
+    remote = remote.rstrip("/")
+    if remote.endswith(".git"):
+        remote = remote[:-4]
+    if remote.startswith("https://") or remote.startswith("http://"):
+        return remote
+    return None
+
+
+def _bar(done: int, total: int, width: int = 10) -> str:
+    if total <= 0:
+        return "▱" * width
+    filled = max(0, min(width, int(round(done / total * width))))
+    return "▰" * filled + "▱" * (width - filled)
+
+
+def _tag(action: str, ok: bool) -> str:
+    a = str(action or "").lower()
+    if "fail" in a:
+        return "FAIL"
+    if a.startswith("downloaded") or a.startswith("processed") or a == "pushed now":
+        return "DONE"
+    if a.startswith("skipped"):
+        return "SKIP"
+    return "OK" if ok else "NO"
+
+
+def _slot_state_word(state: str) -> str:
+    return {"posted": "done", "due": "DUE", "missed": "MISSED"}.get(state, "waiting")
+
+
+def build_startup_card(entry: dict, ready: int = 0, goal: int = 5,
+                       slices_left: int = 0, snap: dict | None = None) -> tuple[str, dict | None]:
+    """Build the startup check message (HTML) and its button keyboard.
+
+    Buttons are plain URL buttons, so no bot server or listener is needed.
+    """
+    esc = html.escape
+    rule = "━" * 26
+    failed = str(entry.get("result", "")) == "failed"
+    pushed = bool(entry.get("github_pushed"))
+    processed = bool(entry.get("reels_processed"))
+
+    if failed:
+        headline = "FAILED"
+    elif processed and pushed:
+        headline = "READY FOR UPLOAD"
+    elif processed:
+        headline = "READY - PUSH PENDING"
+    elif not pushed:
+        headline = "BUILD PENDING"
+    else:
+        headline = "BUILD PENDING"
+
+    parts: list[str] = [
+        "<b>OMFPLAYS</b>  |  <b>LOCAL CHECK</b>",
+        f"<code>{esc(str(entry.get('time_ist', '')))}</code>",
+        rule,
         "",
-        "github node: upload only (day N+1 at the 5 slots)",
+        "<b>BATCH STATUS</b>",
+        f"<b>{headline}</b>",
+        f"<code>{_bar(int(ready), int(goal or 5))}</code>  <code>{ready}/{goal}</code> reels ready",
+        "for the next GitHub upload day",
+        "",
+        "<b>PIPELINE</b>",
     ]
-    text = "OMFPLAYS LOCAL CHECK\n" + "-" * 40 + "\n" + "\n".join(lines)
-    return _pre(text)
+
+    dl_tag = _tag(entry.get("downloads_action", ""), bool(entry.get("downloads_ok")))
+    pr_tag = _tag(entry.get("reels_action", ""), processed)
+    gh_tag = _tag(entry.get("github_action", ""), pushed)
+    rows = [
+        f"DOWNLOAD  [{dl_tag:<4}]  {entry.get('downloads_action', '') or '-'}",
+        f"          {entry.get('downloads_detail', '')}",
+        f"PROCESS   [{pr_tag:<4}]  {entry.get('reels_action', '') or '-'}",
+        f"          {ready}/{goal} reels ready for the next upload day",
+        f"PUSH      [{gh_tag:<4}]  {entry.get('github_action', '') or '-'}",
+        f"          {entry.get('github_detail', '')}",
+    ]
+    parts.append(f"<pre>{esc(chr(10).join(rows))}</pre>")
+
+    slots = (snap or {}).get("slots_today") or []
+    if slots:
+        parts += ["", "<b>TODAY'S UPLOAD SLOTS</b>  <i>GitHub node</i>"]
+        srows = []
+        for row in slots[:6]:
+            state = _slot_state_word(str(row.get("state", "")))
+            label = str(row.get("label", ""))[:26]
+            extra = ""
+            if row.get("state") == "posted" and row.get("short"):
+                extra = "  " + str(row.get("short"))
+            srows.append(f"{str(row.get('time', '')):>5}  {state:<7} {label}{extra}")
+        parts.append(f"<pre>{esc(chr(10).join(srows))}</pre>")
+
+    raw = (snap or {}).get("raw") or {}
+    parts += ["", "<b>RAW LIBRARY</b>"]
+    lrows = [
+        f"videos   {raw.get('total', 0)}",
+        f"slices   {raw.get('slices_left', slices_left)} left  "
+        f"({raw.get('slices_used', 0)} used / {raw.get('slices_total', 0)} total)",
+        f"batches  ~{raw.get('batches_left', 0)} of {raw.get('per_batch', goal)} reels",
+    ]
+    parts.append(f"<pre>{esc(chr(10).join(lrows))}</pre>")
+
+    parts += ["", "<i>Local: download, process, push. GitHub: upload only.</i>"]
+    text = "\n".join(parts)
+    if len(text) > 4096:
+        text = text[:4070].rstrip() + "\n..."
+
+    markup = None
+    repo = _repo_web_url()
+    if repo:
+        markup = {
+            "inline_keyboard": [[
+                {"text": "GitHub Actions", "url": f"{repo}/actions"},
+                {"text": "Repository", "url": repo},
+            ]]
+        }
+    return text, markup
+
+
+def notify_startup_check(entry: dict, ready: int = 0, goal: int = 5,
+                         slices_left: int = 0, snap: dict | None = None) -> bool:
+    """Startup checker card with status sections and URL buttons."""
+    text, markup = build_startup_card(entry, ready, goal, slices_left, snap)
+    return _send(text, key=None, reply_markup=markup)
 
 
 def notify_status_report(text: str) -> bool:

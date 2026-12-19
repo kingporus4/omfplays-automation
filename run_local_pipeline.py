@@ -959,12 +959,13 @@ def main() -> int:
         try:
             from telegram_notify import notify_startup_check
 
-            snap_counts = ps.raw_counts()
+            snap_tg = ps.snapshot()
             notify_startup_check(
                 entry,
                 ready=len(ps.pending_shorts()),
                 goal=int(cfg.get("daily_shorts", 5) or 5),
-                slices_left=int(snap_counts.get("slices_left", 0) or 0),
+                slices_left=int(snap_tg["raw"].get("slices_left", 0) or 0),
+                snap=snap_tg,
             )
         except Exception as e:
             log(f"Telegram check message skipped: {e}", "WARN")
