@@ -380,6 +380,26 @@ def notify_run_summary(summary: str) -> bool:
     return _pre(summary, key="run_summary")
 
 
+def notify_startup_check(entry: dict, ready: int = 0, goal: int = 5, slices_left: int = 0) -> bool:
+    """Plain startup checker result sent to Telegram on every run."""
+    lines = [
+        f"time       : {entry.get('time_ist', '')}",
+        f"downloads  : {'YES' if entry.get('downloads_ok') else 'NO'} - {entry.get('downloads_detail', '')}",
+        f"action     : {entry.get('downloads_action', '')}",
+        f"reels      : {'YES' if entry.get('reels_processed') else 'NO'} - {entry.get('reels_detail', '')}",
+        f"action     : {entry.get('reels_action', '')}",
+        f"ready      : {ready}/{goal} for the next GitHub upload day",
+        f"slices left: {slices_left}",
+        f"github     : {'YES' if entry.get('github_pushed') else 'NO'} - {entry.get('github_detail', '')}",
+        f"action     : {entry.get('github_action', '')}",
+        f"result     : {entry.get('result', '')}",
+        "",
+        "github node: upload only (day N+1 at the 5 slots)",
+    ]
+    text = "OMFPLAYS LOCAL CHECK\n" + "-" * 40 + "\n" + "\n".join(lines)
+    return _pre(text)
+
+
 def notify_status_report(text: str) -> bool:
     """Command-centre status snapshot (already plain text)."""
     return _pre(text, key="status_report")

@@ -955,6 +955,19 @@ def main() -> int:
             downloads_action=downloads_action,
         )
         print_checker_result(entry)
+        # Telegram: plain checker result (never blocks the pipeline)
+        try:
+            from telegram_notify import notify_startup_check
+
+            snap_counts = ps.raw_counts()
+            notify_startup_check(
+                entry,
+                ready=len(ps.pending_shorts()),
+                goal=int(cfg.get("daily_shorts", 5) or 5),
+                slices_left=int(snap_counts.get("slices_left", 0) or 0),
+            )
+        except Exception as e:
+            log(f"Telegram check message skipped: {e}", "WARN")
     except Exception as e:
         result = "failed"
         rc = 1
