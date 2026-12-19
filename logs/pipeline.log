@@ -562,3 +562,49 @@ fatal: Exiting because of an unresolved conflict.
 [2026-12-16 14:47 UTC] [INFO] thumbnails: 0 new, 0 already present
 [2026-12-16 14:47 UTC] [INFO] Snapshot: 0 short(s) on disk before push.
 [2026-12-16 14:47 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
+[2026-12-16 14:47 UTC] [INFO] Pushed 0 short(s) + sidecars to GitHub.
+[2026-12-16 14:47 UTC] [INFO] Push succeeded — no new shorts were on disk.
+[2026-12-16 14:47 UTC] [INFO] Dashboard written to F:\✈Content Engine\omfplays\webapp\dashboard.html
+[2026-12-16 14:47 UTC] [INFO] Audit log written: 0 shorts built, 0 pushed to GitHub, 0 shorts remaining on disk.
+[2026-12-16 14:47 UTC] [INFO] === Startup Pipeline Finished ===
+2026-12-19 11:38:19 | INFO     | test            | Loaded 1 URL(s) from youtube_urls.txt
+2026-12-19 11:38:23 | INFO     | omfplays        | Loaded 1 URL(s) from youtube_urls.txt
+2026-12-19 11:38:23 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-19 11:38:37 | ERROR    | omfplays        | yt-dlp failed: .61x elapsed=0:00:04.12    
+frame=  446 fps= 96 q=-1.0 size=    5888KiB time=00:00:07.53 bitrate=6402.3kbits/s speed=1.63x elapsed=0:00:04.63    
+frame=  490 fps= 95 q=-1.0 size=    6656KiB time=00:00:08.27 bitrate=6590.1kbits/s speed= 1.6x elapsed=0:00:05.15    
+frame=  518 fps= 91 q=-1.0 size=    7168KiB time=00:00:08.73 bitrate=6723.2kbits/s speed=1.54x elapsed=0:00:05.67    
+frame=  580 fps= 94 q=-1.0 size=    7936KiB time=00:00:09.77 bitrate=6651.5kbits/s speed=1.58x elapsed=0:00:06.17    
+
+2026-12-19 11:38:37 | ERROR    | omfplays        | DOWNLOAD FAILED
+2026-12-19 11:40:06 | INFO     | omfplays        | Loaded 1 URL(s) from youtube_urls.txt
+2026-12-19 11:40:06 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-19 11:40:27 | ERROR    | omfplays        | yt-dlp failed: .55x elapsed=0:00:12.93    
+frame= 1244 fps= 92 q=-1.0 size=   17152KiB time=00:00:20.83 bitrate=6744.2kbits/s speed=1.55x elapsed=0:00:13.46    
+frame= 1292 fps= 92 q=-1.0 size=   17664KiB time=00:00:21.63 bitrate=6688.7kbits/s speed=1.55x elapsed=0:00:13.97    
+frame= 1340 fps= 92 q=-1.0 size=   18432KiB time=00:00:22.43 bitrate=6730.6kbits/s speed=1.55x elapsed=0:00:14.49    
+frame= 1381 fps= 92 q=-1.0 size=   18944KiB time=00:00:23.13 bitrate=6708.3kbits/s speed=1.54x elapsed=0:00:15.00    
+
+2026-12-19 11:40:27 | ERROR    | omfplays        | DOWNLOAD FAILED
+2026-12-19 11:41:03 | ERROR    | omfplays        | Raw file not found: raw_0.0_44.0.mp4.part
+2026-12-19 11:41:03 | ERROR    | omfplays        | SHORT BUILD FAILED
+2026-12-19 11:42:17 | INFO     | omfplays        | Loaded 1 URL(s) from youtube_urls.txt
+2026-12-19 11:42:17 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-19 11:42:19 | ERROR    | omfplays        | yt-dlp failed: unknown
+2026-12-19 11:42:19 | ERROR    | omfplays        | DOWNLOAD FAILED
+2026-12-19 11:42:36 | INFO     | omfplays        | Loaded 1 URL(s) from youtube_urls.txt
+2026-12-19 11:42:36 | INFO     | omfplays        | Downloading section 0.0s-44.0s from https://youtu.be/6Xmqd3evy80?si=JywqQuZSiKV19SV-
+2026-12-19 11:42:38 | ERROR    | omfplays        | yt-dlp failed: unknown
+2026-12-19 11:42:38 | ERROR    | omfplays        | DOWNLOAD FAILED
+[2026-12-19 06:53 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 3448)
+[2026-12-19 06:53 UTC] [INFO] 📋 Today's reels NOT yet processed. Starting processing pipeline...
+[2026-12-19 06:53 UTC] [INFO] === Startup Pipeline Started ===
+[2026-12-19 06:53 UTC] [INFO] Raw: 0 video(s) · 0 reels left · shorts waiting: 0
+[2026-12-19 06:53 UTC] [INFO] Building 5 missing short(s) for today...
+[2026-12-19 06:53 UTC] [INFO] RUN [build] attempt 1/2: build_shorts_omf.py --max-shorts 5
+[2026-12-19 06:53 UTC] [INFO] [build] ok
+[2026-12-19 06:53 UTC] [INFO] No shorts on disk — skipping OpenRouter captions.
+[2026-12-19 06:53 UTC] [INFO] Generating HD thumbnails for shorts missing .jpg...
+[2026-12-19 06:53 UTC] [INFO] thumbnails: 0 new, 0 already present
+[2026-12-19 06:53 UTC] [INFO] Snapshot: 0 short(s) on disk before push.
+[2026-12-19 06:53 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
