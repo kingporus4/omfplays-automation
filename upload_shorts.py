@@ -34,12 +34,15 @@ try:
 except Exception:
     pass
 
-try:
-    from instagrapi import Client
-    from instagrapi.exceptions import ClientThrottledError
-except ImportError as e:  # pragma: no cover - dependency guard
-    print(f"ERROR: instagrapi is not installed ({e}). Run: pip install -r requirements.txt", flush=True)
-    raise SystemExit(1)
+def _client_class():
+    """Import instagrapi only when we really upload (keeps dry-run/check fast)."""
+    try:
+        from instagrapi import Client as _Client
+        from instagrapi.exceptions import ClientThrottledError as _Throttled
+    except ImportError as e:  # pragma: no cover - dependency guard
+        print(f"ERROR: instagrapi is not installed ({e}). Run: pip install -r requirements.txt", flush=True)
+        raise SystemExit(1)
+    return _Client, _Throttled
 
 IST = ZoneInfo("Asia/Kolkata")
 NODE = os.getenv("PIPELINE_NODE", "local")
@@ -310,6 +313,7 @@ def login(expected_user: str | None = None):
         )
         sys.exit(1)
 
+    Client, ClientThrottledError = _client_class()
     cl = Client()
     try:
         cl.login_by_sessionid(sid)
@@ -371,6 +375,7 @@ def main() -> int:
     ap.add_argument("--code", default=None, help="ignored (cookie login only)")
     ap.add_argument("--publisher-user", default=None, help="expected username check (optional)")
     ap.add_argument("--max-posts", type=int, default=None, help="cap posts this run")
+    ap.add_argument("--check-due", action="store_true", help="print due=N and exit (no login, no deps)")
     ap.add_argument("--node", default=NODE, help="node identity (local/github)")
     args = ap.parse_args()
 
@@ -378,14 +383,15 @@ def main() -> int:
     now = datetime.now(IST)
     date_str = now.strftime("%Y-%m-%d")
 
-    if bool(load_json(HERE / "config.json", {}).get("paused", False)) and not args.dry_run:
+    paused = bool(load_json(HERE / "config.json", {}).get("paused", False))
+    if paused and not args.dry_run and not args.check_due:
         print("PAUSED - automation is off (config.json paused=true). Nothing uploaded.", flush=True)
         return 0
 
     plan = build_plan(
         node, date_str, now,
         any_node=args.any_node, force_now=args.now, only_slot=args.slot,
-        thumbs=not args.dry_run,
+        thumbs=(not args.dry_run and not args.check_due),
     )
 
     print(
@@ -408,6 +414,9 @@ def main() -> int:
         cap = int(load_json(HERE / "config.json", {}).get("max_posts_per_run", 2) or 2)
         due = due[: max(1, cap)]
 
+    if args.check_due:
+        print(f"due={0 if paused else len(due)}", flush=True)
+        return 0
     if args.dry_run:
         print(f"(dry run — {len(due)} slot(s) would be posted)", flush=True)
         return 0

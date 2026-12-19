@@ -61,19 +61,33 @@ jobs:
             echo "paused=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Set up Python
+      - name: Check if a reel is due (no install needed)
+        id: due
         if: steps.gate.outputs.paused != 'true'
+        run: |
+          python3 upload_shorts.py --node github --check-due > due.txt
+          cat due.txt
+          DUE=$(grep -o 'due=[0-9]*' due.txt | tail -1 | cut -d= -f2)
+          if [ "${DUE:-0}" = "0" ]; then
+            echo "Nothing due - skipping setup and upload to save minutes."
+            echo "due=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.gate.outputs.paused != 'true' && steps.due.outputs.due == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
 
       - name: Install upload-only dependency
-        if: steps.gate.outputs.paused != 'true'
+        if: steps.gate.outputs.paused != 'true' && steps.due.outputs.due == 'true'
         run: pip install instagrapi python-dotenv
 
       - name: Write Instagram cookies from secret
-        if: steps.gate.outputs.paused != 'true'
+        if: steps.gate.outputs.paused != 'true' && steps.due.outputs.due == 'true'
         env:
           IG_COOKIES: ${{ secrets.IG_PUBLISHER_COOKIES }}
         run: |
@@ -85,7 +99,7 @@ jobs:
           echo "publisher_cookies.json written from secret"
 
       - name: Post due slot
-        if: steps.gate.outputs.paused != 'true'
+        if: steps.gate.outputs.paused != 'true' && steps.due.outputs.due == 'true'
         env:
           DRY_RUN: ${{ inputs.dry_run }}
           SLOT: ${{ inputs.slot }}
@@ -98,11 +112,11 @@ jobs:
           python -u upload_shorts.py "${args[@]}"
 
       - name: Remove posted reels from the repo
-        if: ${{ always() && inputs.dry_run != true && steps.gate.outputs.paused != 'true' }}
+        if: ${{ always() && inputs.dry_run != true && steps.gate.outputs.paused != 'true' && steps.due.outputs.due == 'true' }}
         run: python -u cleanup_shorts.py
 
       - name: Commit posted ledger and removed reels
-        if: ${{ always() && inputs.dry_run != true && steps.gate.outputs.paused != 'true' }}
+        if: ${{ always() && inputs.dry_run != true && steps.gate.outputs.paused != 'true' && steps.due.outputs.due == 'true' }}
         run: |
           git config user.name "omfplays-bot"
           git config user.email "omfplays-bot@users.noreply.github.com"
