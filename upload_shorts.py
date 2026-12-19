@@ -57,11 +57,11 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 
 DEFAULT_SLOTS = [
-    {"time": "19:30", "label": "US East Lunch + EU Afternoon", "node": "github"},
-    {"time": "22:30", "label": "US East Prime Evening + EU Night", "node": "github"},
-    {"time": "01:00", "label": "US East Late Night + AU Morning", "node": "github"},
-    {"time": "05:00", "label": "US East Early Morning + Asia Start", "node": "github"},
-    {"time": "08:30", "label": "US East Morning + India Night", "node": "local"},
+    {"time": "03:30", "label": "EST 5 PM - Pre-peak (CoD Gaming)", "node": "github"},
+    {"time": "04:30", "label": "EST 6 PM - Early evening peak", "node": "github"},
+    {"time": "05:30", "label": "EST 7 PM - Prime time start", "node": "github"},
+    {"time": "06:30", "label": "EST 8 PM - Prime time peak", "node": "github"},
+    {"time": "07:30", "label": "EST 9 PM - Late peak", "node": "github"},
 ]
 
 RETRY_DELAY_SEC = 10
@@ -191,12 +191,13 @@ def build_plan(node: str, date_str: str, now: datetime, *, any_node: bool,
                thumbs: bool = True) -> list[dict]:
     """Return one row per slot: index, slot, short item, state."""
     uploads = load_json(UPLOADS_PATH, {})
-    posted_today = {
+    # A short is posted once. Never pick it again, on this day or any later day.
+    posted_all = {
         rec.get("short")
-        for key, rec in uploads.items()
-        if key.startswith(date_str + "#") and rec.get("status") == "posted"
+        for rec in uploads.values()
+        if isinstance(rec, dict) and rec.get("status") == "posted" and rec.get("short")
     }
-    candidates = [it for it in collect_shorts(thumbs=thumbs) if it["short"] not in posted_today]
+    candidates = [it for it in collect_shorts(thumbs=thumbs) if it["short"] not in posted_all]
 
     plan = []
     for i, slot in enumerate(SLOTS):
@@ -488,6 +489,17 @@ def main() -> int:
         f"posted : {posted_count} this run\n"
         f"today  : {totals}/{len(SLOTS)} slots"
     )
+    # Record the GitHub node run so pipeline_status shows it as alive.
+    try:
+        import pipeline_status as ps
+
+        ps.record_node_run(
+            "ok",
+            note=f"posted {posted_count} slot(s), today {totals}/{len(SLOTS)}",
+            posted=posted_count,
+        )
+    except Exception as e:
+        print(f"WARNING: could not record node run: {e}", flush=True)
     print(f"\ndone: {posted_count} posted this run, {totals}/{len(SLOTS)} slots today", flush=True)
     print(f"ledger: {UPLOADS_PATH}", flush=True)
     return 0

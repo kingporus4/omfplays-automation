@@ -5,12 +5,14 @@ run_local_pipeline.py — omfplays startup processor.
 Runs at Windows login. Shows a startup summary, then auto-completes today's
 shorts processing if it isn't done yet:
 
-  1. render startup summary (raw/library/slots state)
-  2. build missing vertical shorts (build_shorts_omf.py, idempotent/resumable)
-  3. generate OpenRouter captions for shorts missing .txt sidecars
-  4. generate HD thumbnails for shorts missing .jpg
-  5. push logs + state + shorts to GitHub
-  6. write webapp/dashboard.html (for Cloudflare Pages)
+  Model: day N = process, day N+1 = upload. The local PC never uploads.
+  1. checker: are the reels for the next upload day (N+1) ready?
+     -> if YES, only update checker time
+  2. checker: if NO, process (build reels for N+1, captions, thumbnails)
+  3. checker: are pipeline files pushed to GitHub? -> if YES, note timeline;
+     if NO, push reels + state + code + GitHub Actions workflow
+  4. the GitHub Actions node uploads the reels on day N+1 at the 5 slots
+  5. every check is saved as a timeline in state/checker.json
 
 Never auto-uploads to Instagram — that stays a separate manual step.
 Safe to run twice; never crashes on a single step failure.
@@ -249,7 +251,9 @@ def generate_thumbnails(limit: int | None = None) -> int:
         return 0
 
     SHORTS_DIR.mkdir(parents=True, exist_ok=True)
-    shorts = sorted(SHORTS_DIR.glob("s*.mp4"))
+    import pipeline_status as ps
+
+    shorts = [SHORTS_DIR / f"{stem}.mp4" for stem in ps.pending_shorts()]
     if limit is not None:
         shorts = shorts[:limit]
 
@@ -299,25 +303,24 @@ def git_push_changes(cfg: dict) -> tuple[bool, list[str]]:
         log("Not a git repository — skipping push.", "WARN")
         return False, []
 
-    # Snapshot shorts before add so we know exactly what was pushed.
-    shorts_before_push = sorted({p.stem for p in SHORTS_DIR.glob("s*.mp4")})
-    log(f"Snapshot: {len(shorts_before_push)} short(s) on disk before push.")
+    import checker
+    import pipeline_status as ps
 
-    log("Pushing shorts + captions + thumbnails + logs + state to GitHub...")
+    # Snapshot the reels ready for the next upload day.
+    shorts_before_push = ps.pending_shorts()
+    log(f"Snapshot: {len(shorts_before_push)} reel(s) ready before push.")
+
+    log("Pushing reels + captions + thumbnails + state + code + GitHub workflow...")
     r = _git("pull", "--rebase", "--autostash")
     if r.returncode != 0:
         _git("rebase", "--abort")
         log(f"git pull --rebase failed: {(r.stderr or r.stdout).strip()[:300]}", "WARN")
 
-    add = _git("add", "-A", "--", "shorts", "state", "webapp")
+    paths = [p for p in checker.PUSH_PATHS if p != "logs/pipeline.log" and (HERE / p).exists()]
+    add = _git("add", "-A", "--", *paths)
     if add.returncode != 0:
-        log(f"git add failed (shorts/state/webapp): {(add.stderr or add.stdout).strip()[:300]}", "WARN")
+        log(f"git add failed: {(add.stderr or add.stdout).strip()[:300]}", "WARN")
         return False, []
-
-    # Force-add the pipeline log (logs/ is gitignored but we want it on GitHub).
-    log_add = _git("add", "-f", "logs/pipeline.log")
-    if log_add.returncode != 0:
-        log(f"git add -f logs/pipeline.log failed: {(log_add.stderr or log_add.stdout).strip()[:300]}", "WARN")
 
     max_mb = float(cfg.get("max_push_mb", 90))
     staged = [p for p in _git("diff", "--cached", "--name-only").stdout.splitlines() if p.strip()]
@@ -341,6 +344,11 @@ def git_push_changes(cfg: dict) -> tuple[bool, list[str]]:
         log("No changes to push.")
         return True, []
 
+    # Include the pipeline log only when something else is pushed.
+    log_add = _git("add", "-f", "logs/pipeline.log")
+    if log_add.returncode != 0:
+        log(f"git add -f logs/pipeline.log failed: {(log_add.stderr or log_add.stdout).strip()[:300]}", "WARN")
+
     msg = f"chore({NODE}): pipeline {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}"
     commit = _git("commit", "-m", msg)
     if commit.returncode != 0:
@@ -350,7 +358,7 @@ def git_push_changes(cfg: dict) -> tuple[bool, list[str]]:
     for attempt in (1, 2):
         push = _git("push")
         if push.returncode == 0:
-            log(f"Pushed {len(shorts_before_push)} short(s) + sidecars to GitHub.")
+            log(f"Pushed {len(shorts_before_push)} reel(s) + sidecars to GitHub for the next upload day.")
             for stem in shorts_before_push:
                 log(f"  pushed: {stem}.mp4 + .txt + .jpg")
             return True, shorts_before_push
@@ -405,7 +413,7 @@ def write_dashboard() -> None:
             f"<p>Last updated: {now}</p>",
             "<div class='row'>",
             f"<div class='stat'><div class='val'>{snap['shorts']['posted_today']}</div><div class='lbl'>slots posted today</div></div>",
-            f"<div class='stat'><div class='val'>{snap['shorts']['pending']}</div><div class='lbl'>shorts waiting</div></div>",
+            f"<div class='stat'><div class='val'>{snap['shorts']['pending']}</div><div class='lbl'>reels ready for next upload</div></div>",
             f"<div class='stat'><div class='val'>{snap['manifest']['total']}</div><div class='lbl'>manifest total</div></div>",
             f"<div class='stat'><div class='val'>{snap['disk_free_gb']}</div><div class='lbl'>GB disk free</div></div>",
             "</div>",
@@ -519,31 +527,65 @@ def print_startup_summary(cfg: dict) -> None:
     import pipeline_status as ps
 
     snap = ps.snapshot()
-    print("\n" + "═" * 58)
-    print("  🟢 OMPLAYS STARTUP SUMMARY")
-    print("═" * 58)
-    print(f"  🕐  {snap['now_ist']}")
-    print(f"  🖥  node : {snap['node'].upper()}")
-    print(f"  📅  date : {snap['date']}")
+    raw = snap["raw"]
+    daily = int(cfg.get("daily_shorts", 5) or 5)
+    rule = "=" * 70
+    print("\n" + rule)
+    print("  OMPLAYS STARTUP SUMMARY")
+    print(rule)
+    print(f"  time : {snap['now_ist']}")
+    print(f"  node : {snap['node'].upper()}")
+    print(f"  date : {snap['date']}")
     print()
-    print("  📦 LIBRARY")
-    print(f"     raw videos   : {snap['raw']['total']}")
-    print(f"     reels left   : {snap['raw'].get('slices_left', 0)} × {snap['raw'].get('short_secs', 40)}s")
-    print(f"     shorts waiting: {snap['shorts']['pending']}")
-    print(f"     manifest total: {snap['manifest']['total']}")
+    print("  LIBRARY")
+    print(f"  {'raw videos':<16}: {raw['total']}")
+    print(f"  {'slices used':<16}: {raw.get('slices_used', 0)} / {raw.get('slices_total', 0)}")
+    print(f"  {'slices left':<16}: {raw.get('slices_left', 0)} x {raw.get('short_secs', 40)}s")
+    print(f"  {'reels ready':<16}: {snap['shorts']['pending']} (goal {daily} per day for the next upload day)")
+    print(f"  {'manifest total':<16}: {snap['manifest']['total']}")
+    print(f"  {'upload by':<16}: GitHub Actions only (local never uploads)")
     print()
-    print("  📅 TODAY'S SLOTS")
+    print("  TODAY'S SLOTS")
     for row in snap["slots_today"]:
-        glyph = {"posted": "✅", "due": "⏳", "missed": "✖", "scheduled": "·"}.get(row["state"], "·")
-        print(f"     {glyph} {row['time']} IST  {row['state']}")
+        state = row["state"]
+        if state == "missed":
+            state = f"MISSED {row.get('overdue_min', 0)}m"
+        print(f"  {row['time']} IST  {state:<10}  owner {row['owner'].upper()}")
     print()
-    print("  💾 SYSTEM")
-    print(f"     disk free : {snap['disk_free_gb']} GB")
+    print("  PLAN")
+    waiting = snap["shorts"]["pending"]
+    if waiting >= daily:
+        verdict, reason = "NO", f"{waiting} reel(s) ready for the next GitHub upload day"
+    elif raw["total"] == 0:
+        verdict, reason = "NO", f"{waiting}/{daily} ready, raw/ is empty - add footage by hand"
+    elif raw.get("slices_left", 0) <= 0:
+        verdict, reason = "NO", f"{waiting}/{daily} ready, raw has no slices left - add new footage"
+    else:
+        build = min(daily - waiting, raw.get("slices_left", 0))
+        verdict = "YES"
+        reason = f"build up to {build} reel(s) for the next upload day, captions, thumbnails, git push"
+    print(f"  {'run needed':<16}: {verdict}")
+    print(f"  {'reason':<16}: {reason}")
+    print()
+    print("  SYSTEM")
+    print(f"  {'disk free':<16}: {snap['disk_free_gb']} GB")
+    try:
+        import checker
+
+        cf = checker.facts()
+        if cf.get("checked"):
+            print(
+                f"  {'last checker':<16}: {cf['last_check_ist']}  "
+                f"reels {'YES' if cf['reels_processed'] else 'NO'} / "
+                f"github {'YES' if cf['github_pushed'] else 'NO'}"
+            )
+    except Exception:
+        pass
     if snap["attention"]:
-        print("     ⚠ attention:")
+        print("  attention:")
         for item in snap["attention"][:5]:
-            print(f"        - {item}")
-    print("═" * 58 + "\n")
+            print(f"    ! {item}")
+    print(rule + "\n")
 
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -571,17 +613,14 @@ def run_pipeline(cfg: dict, dry_run: bool, no_push: bool) -> dict:
     # Write heartbeat: PC is online
     write_heartbeat(online=True)
 
-    # Print startup summary to console (no Telegram spam) — ALWAYS shown on login
-    print_startup_summary(cfg)
-
-    # ── Step 1: build missing shorts ──
+    # ── Step 1: build missing shorts (for the next upload day) ──
     if dry_run:
         steps["build"] = "skipped (dry run)"
     else:
-        existing = len(list(SHORTS_DIR.glob("s*.mp4")))
+        existing = len(ps.pending_shorts())
         need = max(0, daily_shorts - existing)
         if need > 0:
-            log(f"Building {need} missing short(s) for today...")
+            log(f"Building {need} missing reel(s) for the next GitHub upload day...")
             before_build = len(list(SHORTS_DIR.glob("s*.mp4")))
             rc = run_step(
                 "build",
@@ -595,17 +634,17 @@ def run_pipeline(cfg: dict, dry_run: bool, no_push: bool) -> dict:
             if rc == 0 and after_build > before_build:
                 any_work_done = True
         else:
-            log(f"Already {existing} shorts waiting (daily cap {daily_shorts}). Skipping build.")
-            steps["build"] = "skipped (enough shorts)"
+            log(f"Already {existing} reel(s) ready for the next upload day (daily cap {daily_shorts}). Skipping build.")
+            steps["build"] = "skipped (enough reels)"
 
     # ── Step 2: generate OpenRouter captions ──
     if dry_run:
         steps["meta"] = "skipped (dry run)"
     else:
-        shorts_on_disk = len(list(SHORTS_DIR.glob("s*.mp4")))
+        shorts_on_disk = len(ps.pending_shorts())
         if shorts_on_disk == 0:
-            log("No shorts on disk — skipping OpenRouter captions.")
-            steps["meta"] = "skipped (no shorts on disk)"
+            log("No reels ready for upload - skipping OpenRouter captions.")
+            steps["meta"] = "skipped (no reels ready)"
         else:
             log("Generating OpenRouter captions for shorts missing .txt...")
             rc = run_step(
@@ -634,61 +673,13 @@ def run_pipeline(cfg: dict, dry_run: bool, no_push: bool) -> dict:
             log(f"Thumbnail step crashed: {e}", "ERROR")
             steps["thumbnails"] = "failed"
 
-    # ── Step 4: push to GitHub (logs + state + shorts + dashboard) ──
-    pushed_stems: list[str] = []
-    push_ok = False
-    if dry_run or no_push:
-        steps["push"] = "skipped"
-    else:
-        push_ok, pushed_stems = git_push_changes(cfg)
-        steps["push"] = "ok" if push_ok else "failed"
-        if push_ok and pushed_stems:
-            any_work_done = True
-            log(f"Kept {len(pushed_stems)} short(s) on disk for GitHub node Instagram upload.")
-        elif push_ok and not pushed_stems:
-            log("Push succeeded — no new shorts were on disk.")
-        else:
-            steps["push"] = "failed"
-
-    # ── Step 5: write dashboard ──
+    # ── Step 4: write dashboard (pushed later by the checker) ──
     if not dry_run:
         write_dashboard()
 
     after = ps.raw_counts()
     waiting = len(ps.pending_shorts())
     shorts_built_this_run = max(0, waiting - shorts_before)
-
-    # Gather raw video info for audit
-    raw_videos_on_disk = []
-    RAW_DIR_LOCAL = HERE / "raw"
-    if RAW_DIR_LOCAL.exists():
-        raw_videos_on_disk = [
-            f for f in RAW_DIR_LOCAL.iterdir()
-            if f.is_file() and f.suffix.lower() in {".mp4", ".mov", ".mkv", ".avi", ".mxf", ".ts", ".webm", ".m4v"}
-        ]
-
-    # Count manifest entries
-    manifest_entries = 0
-    try:
-        import json as _json
-        manifest_path = SHORTS_DIR / "manifest.json"
-        if manifest_path.exists():
-            manifest_data = _json.loads(manifest_path.read_text(encoding="utf-8"))
-            manifest_entries = len(manifest_data) if isinstance(manifest_data, list) else 0
-    except Exception:
-        manifest_entries = 0
-
-    # Shorts on disk after run
-    shorts_on_disk = [p.stem for p in SHORTS_DIR.glob("s*.mp4")]
-
-    # Write audit log
-    write_audit_log(
-        raw_videos=raw_videos_on_disk,
-        shorts_built=shorts_built_this_run,
-        shorts_pushed=pushed_stems,
-        shorts_on_disk=shorts_on_disk,
-        manifest_entries=manifest_entries,
-    )
 
     stats = {
         "node": NODE.upper(),
@@ -698,12 +689,41 @@ def run_pipeline(cfg: dict, dry_run: bool, no_push: bool) -> dict:
         "raw_after": after["slices_left"],
         "waiting_shorts": waiting,
         "shorts_before": shorts_before,
+        "shorts_built": shorts_built_this_run,
         "steps": steps,
     }
     log("=== Startup Pipeline Finished ===")
     if not any_work_done:
-        print("✅ Today's processing is complete. Nothing new to do.", flush=True)
+        print("Today's processing is complete. Nothing new to do.", flush=True)
     return stats
+
+
+def write_run_audit(stats: dict, pushed_stems: list[str]) -> None:
+    """Write the audit entry for a processed run (called after the git push check)."""
+    raw_videos_on_disk = []
+    if RAW_DIR.exists():
+        raw_videos_on_disk = [
+            f for f in RAW_DIR.iterdir()
+            if f.is_file() and f.suffix.lower() in {".mp4", ".mov", ".mkv", ".avi", ".mxf", ".ts", ".webm", ".m4v"}
+        ]
+
+    manifest_entries = 0
+    try:
+        manifest_path = SHORTS_DIR / "manifest.json"
+        if manifest_path.exists():
+            manifest_data = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest_entries = len(manifest_data) if isinstance(manifest_data, list) else 0
+    except Exception:
+        manifest_entries = 0
+
+    shorts_on_disk = [p.stem for p in SHORTS_DIR.glob("s*.mp4")]
+    write_audit_log(
+        raw_videos=raw_videos_on_disk,
+        shorts_built=int(stats.get("shorts_built", 0)),
+        shorts_pushed=pushed_stems,
+        shorts_on_disk=shorts_on_disk,
+        manifest_entries=manifest_entries,
+    )
 
 
 def render_summary(stats: dict) -> str:
@@ -711,16 +731,36 @@ def render_summary(stats: dict) -> str:
     step_line = " · ".join(f"{k} {v}" for k, v in steps.items())
     return "\n".join(
         [
-            "🏁 STARTUP RUN SUMMARY",
-            "─" * 34,
+            "STARTUP RUN SUMMARY",
+            "-" * 34,
             f"node     : {stats['node']}",
             f"started  : {stats['started']}",
             f"finished : {stats['finished']}",
-            f"raw reels: {stats['raw_before']} → {stats['raw_after']}",
-            f"shorts   : {stats['shorts_before']} → {stats['waiting_shorts']} waiting",
+            f"raw reels: {stats['raw_before']} -> {stats['raw_after']}",
+            f"shorts   : {stats['shorts_before']} -> {stats['waiting_shorts']} waiting",
             f"steps    : {step_line}",
         ]
     )
+
+
+def print_checker_result(entry: dict) -> None:
+    """Print the checker result block (plain text, no colors)."""
+    rule = "-" * 52
+    print("\nCHECKER RESULT")
+    print(rule)
+    print(f"  {'check time':<16}: {entry['time_ist']}")
+    print(
+        f"  {'reels processed':<16}: {'YES' if entry['reels_processed'] else 'NO'}"
+        f" - {entry['reels_detail']}"
+    )
+    print(f"  {'reels action':<16}: {entry['reels_action']}")
+    print(
+        f"  {'github pushed':<16}: {'YES' if entry['github_pushed'] else 'NO'}"
+        f" - {entry['github_detail']}"
+    )
+    print(f"  {'github action':<16}: {entry['github_action']}")
+    print(f"  {'checker timeline':<16}: state/checker.json")
+    print(rule + "\n", flush=True)
 
 
 def main() -> int:
@@ -736,9 +776,18 @@ def main() -> int:
         log(f"FATAL: {e}", "ERROR")
         return 2
 
+    import pipeline_status as ps
+    import checker
+
     if args.dry_run:
-        import pipeline_status as ps
         print_startup_summary(cfg)
+        r = checker.reels_check(cfg)
+        g = checker.github_check()
+        print("CHECKER (preview, nothing changed)")
+        print("-" * 52)
+        print(f"  {'reels processed':<16}: {'YES' if r['processed'] else 'NO'} - {r['detail']}")
+        print(f"  {'github pushed':<16}: {'YES' if g['pushed'] else 'NO'} - {g['detail']}")
+        print()
         return 0
 
     lock = PipelineLock(LOCK_PATH, max_age_hours=cfg.get("max_lock_age_hours", 6))
@@ -748,39 +797,110 @@ def main() -> int:
     else:
         log("--ignore-lock: running without the lock", "WARN")
 
-    # ✅ Step 2: Check "Have Today's Reels Been Processed?"
-    from pathlib import Path
-    import json
-    STATE_DIR = Path(__file__).resolve().parent / "state"
-    uploads_path = STATE_DIR / "uploads.json"
-    today = __import__("datetime").datetime.now().strftime("%Y-%m-%d")
-    
-    have_been_processed = False
-    if uploads_path.exists():
-        try:
-            uploads = json.loads(uploads_path.read_text(encoding="utf-8"))
-            for key, rec in uploads.items():
-                if key.startswith(today + "#") and rec.get("status") == "posted":
-                    have_been_processed = True
-                    break
-        except Exception:
-            pass
-    
-    if have_been_processed:
-        log("✅ Today's reels already processed (found in uploads.json). Nothing new to do.", "INFO")
-        log("   Upload only means Instagram reels upload — handled by GitHub node at scheduled time.", "INFO")
-        lock.release()
-        write_heartbeat(online=False)
-        print("✅ Today's reels already processed. Exiting cleanly.", flush=True)
-        return 0
-    
-    log("📋 Today's reels NOT yet processed. Starting processing pipeline...", "INFO")
-
     result = "ok"
     rc = 0
     stats: dict = {}
+    pushed_stems: list[str] = []
     try:
-        stats = run_pipeline(cfg, args.dry_run, args.no_push)
+        write_heartbeat(online=True)
+
+        # ── CHECKER 0: pull upload results from GitHub (state + removed reels) ──
+        try:
+            sync = checker.sync_repo()
+            log(
+                f"CHECK sync: {sync.get('detail', '?')}",
+                "INFO" if sync.get("ok") else "WARN",
+            )
+        except Exception as e:
+            log(f"CHECK sync failed: {e}", "WARN")
+
+        # ── CHECKER 1: are today's reels processed? ──
+        reels = checker.reels_check(cfg)
+        run_needed = bool(reels.get("needed"))
+        if reels["processed"]:
+            log(f"CHECK reels: YES - {reels['detail']} - skip processing, update checker time.")
+            reels_action = "skipped (already processed)"
+        elif not run_needed:
+            log(f"CHECK reels: NO - {reels['detail']} - nothing to process.")
+            reels_action = "skipped (nothing to build)"
+        else:
+            log(f"CHECK reels: NO - {reels['detail']} - starting processing.")
+            try:
+                stats = run_pipeline(cfg, args.dry_run, args.no_push)
+                failed = [k for k, v in stats.get("steps", {}).items() if v == "failed"]
+                built_now = int(stats.get("shorts_built", 0))
+                if failed:
+                    reels_action = "processed, failed step(s): " + ", ".join(failed)
+                elif built_now > 0:
+                    reels_action = f"processed ({built_now} short(s) built)"
+                else:
+                    reels_action = "processed (no new shorts built)"
+                # Record the node run before the push so it is pushed with the rest.
+                ps.record_node_run(
+                    "failed" if failed else "ok",
+                    note=f"shorts waiting: {stats.get('waiting_shorts', 0)}",
+                    built=built_now,
+                )
+            except Exception as e:
+                result = "failed"
+                rc = 1
+                reels_action = "processing failed"
+                stats = {}
+                log(f"FATAL: {e}\n{traceback.format_exc()}", "ERROR")
+
+        # ── CHECKER 2: are the pipeline files pushed to GitHub? ──
+        gh = checker.github_check()
+        if not gh.get("usable"):
+            log(f"CHECK github: NO - {gh['detail']} - cannot push.")
+            github_action = f"skipped ({gh['detail']})"
+        elif gh["pushed"]:
+            log(f"CHECK github: YES - {gh['detail']} - update checker time only.")
+            github_action = "already pushed"
+        elif args.no_push:
+            log(f"CHECK github: NO - {gh['detail']} - push skipped (--no-push).")
+            github_action = "skipped (--no-push)"
+        else:
+            log(f"CHECK github: NO - {gh['detail']} - pushing to GitHub.")
+            ok, pushed_stems = git_push_changes(cfg)
+            if ok:
+                github_action = "pushed now"
+                if pushed_stems:
+                    log(f"Kept {len(pushed_stems)} short(s) on disk for GitHub node Instagram upload.")
+            else:
+                github_action = "push failed"
+                result = "failed"
+                rc = 1
+            gh = checker.github_check()
+            if ok and not gh["pushed"]:
+                log(f"After push: {gh['detail']} - will retry next run.", "WARN")
+
+        if stats:
+            try:
+                write_run_audit(stats, pushed_stems)
+            except Exception as e:
+                log(f"Could not write audit log: {e}", "WARN")
+            print(render_summary(stats), flush=True)
+
+        # Final reels state for the timeline
+        if run_needed and reels_action.startswith("processed") and "failed" not in reels_action:
+            final = checker.reels_check(cfg)
+            recorded_processed = final["processed"]
+            recorded_detail = final["detail"]
+        else:
+            recorded_processed = reels["processed"]
+            recorded_detail = reels["detail"]
+
+        entry = checker.record(
+            reels_processed=recorded_processed,
+            reels_detail=recorded_detail,
+            reels_action=reels_action,
+            github_pushed=bool(gh.get("pushed")),
+            github_detail=gh.get("detail", ""),
+            github_action=github_action,
+            run_needed=run_needed,
+            result=result,
+        )
+        print_checker_result(entry)
     except Exception as e:
         result = "failed"
         rc = 1
@@ -788,15 +908,9 @@ def main() -> int:
     finally:
         lock.release()
         write_heartbeat(online=False)
-        if stats:
-            print(render_summary(stats), flush=True)
+        if result == "failed":
             try:
-                ps = __import__("pipeline_status")
-                ps.record_node_run(
-                    result,
-                    note=f"shorts waiting: {stats['waiting_shorts']}",
-                    built=max(0, stats["waiting_shorts"] - stats["shorts_before"]),
-                )
+                ps.record_node_run("failed", note="startup pipeline failed")
             except Exception as e:
                 log(f"Could not record node status: {e}", "WARN")
 

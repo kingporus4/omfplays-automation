@@ -1,29 +1,30 @@
 {
-  "timezone": "UTC",
+  "timezone": "IST",
+  "note": "5 upload slots per day, all run by the GitHub Actions node. Times are IST; the GitHub cron runs at 22:00, 23:00, 00:00, 01:00, 02:00 UTC (EST 5 PM to 9 PM).",
   "slots": [
     {
-      "time": "22:00",
-      "label": "EST 5 PM — Pre-peak (CoD Gaming)",
+      "time": "03:30",
+      "label": "EST 5 PM - Pre-peak (CoD Gaming)",
       "node": "github"
     },
     {
-      "time": "23:00",
-      "label": "EST 6 PM — Early evening peak",
+      "time": "04:30",
+      "label": "EST 6 PM - Early evening peak",
       "node": "github"
     },
     {
-      "time": "00:00",
-      "label": "EST 7 PM — Prime time start",
+      "time": "05:30",
+      "label": "EST 7 PM - Prime time start",
       "node": "github"
     },
     {
-      "time": "01:00",
-      "label": "EST 8 PM — Prime time peak",
+      "time": "06:30",
+      "label": "EST 8 PM - Prime time peak",
       "node": "github"
     },
     {
-      "time": "02:00",
-      "label": "EST 9 PM — Late peak",
+      "time": "07:30",
+      "label": "EST 9 PM - Late peak",
       "node": "github"
     }
   ]

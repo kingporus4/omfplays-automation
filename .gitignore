@@ -45,3 +45,6 @@ shorts/*
 *.lock
 *.part
 *.part-Frag*
+
+# Local working folders (stress tests, temp files)
+temp/

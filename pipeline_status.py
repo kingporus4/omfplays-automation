@@ -52,17 +52,18 @@ UPLOADS_PATH = STATE_DIR / "uploads.json"
 NODES_PATH = STATE_DIR / "nodes.json"
 MANIFEST_PATH = SHORTS_DIR / "manifest.json"
 LOCK_PATH = STATE_DIR / "pipeline.lock"
+CHECKER_PATH = STATE_DIR / "checker.json"
 CONFIG_PATH = HERE / "config.json"
 SLOTS_PATH = HERE / "slots.json"
 
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".avi", ".mxf", ".ts", ".webm", ".m4v"}
 
 DEFAULT_SLOTS = [
-    {"time": "19:30", "label": "US East Lunch + EU Afternoon", "node": "github"},
-    {"time": "22:30", "label": "US East Prime Evening + EU Night", "node": "github"},
-    {"time": "01:00", "label": "US East Late Night + AU Morning", "node": "github"},
-    {"time": "05:00", "label": "US East Early Morning + Asia Start", "node": "github"},
-    {"time": "08:30", "label": "US East Morning + India Night", "node": "local"},
+    {"time": "03:30", "label": "EST 5 PM - Pre-peak (CoD Gaming)", "node": "github"},
+    {"time": "04:30", "label": "EST 6 PM - Early evening peak", "node": "github"},
+    {"time": "05:30", "label": "EST 7 PM - Prime time start", "node": "github"},
+    {"time": "06:30", "label": "EST 8 PM - Prime time peak", "node": "github"},
+    {"time": "07:30", "label": "EST 9 PM - Late peak", "node": "github"},
 ]
 
 LOW_DISK_GB = 10.0
@@ -168,6 +169,7 @@ def slots() -> list[dict]:
     if isinstance(data, dict) and data.get("slots"):
         return data["slots"]
     return DEFAULT_SLOTS
+
 
 
 def ledger() -> dict:
@@ -300,10 +302,21 @@ def raw_counts() -> dict:
     }
 
 
+def posted_short_names() -> set[str]:
+    """Every short ever posted (any date), from state/uploads.json."""
+    names = set()
+    for rec in ledger().values():
+        if isinstance(rec, dict) and rec.get("status") == "posted" and rec.get("short"):
+            names.add(str(rec["short"]))
+    return names
+
+
 def pending_shorts() -> list[str]:
+    """Shorts waiting for upload (on disk and not posted yet)."""
     if not SHORTS_DIR.exists():
         return []
-    return sorted(p.stem for p in SHORTS_DIR.glob("s*.mp4"))
+    posted = posted_short_names()
+    return sorted(p.stem for p in SHORTS_DIR.glob("s*.mp4") if p.stem not in posted)
 
 
 def manifest_stats() -> dict:
@@ -442,6 +455,27 @@ def node_records() -> dict:
     return load_json(NODES_PATH, {})
 
 
+def checker_facts() -> dict:
+    """Last startup checker result from state/checker.json."""
+    data = load_json(CHECKER_PATH, {})
+    if not isinstance(data, dict) or not data.get("last_check_utc"):
+        return {"checked": False}
+    timeline = data.get("timeline")
+    return {
+        "checked": True,
+        "last_check_utc": data.get("last_check_utc"),
+        "last_check_ist": data.get("last_check_ist"),
+        "reels_processed": bool(data.get("last_reels_processed")),
+        "reels_detail": data.get("last_reels_detail", ""),
+        "reels_action": data.get("last_reels_action", ""),
+        "github_pushed": bool(data.get("last_github_pushed")),
+        "github_detail": data.get("last_github_detail", ""),
+        "github_action": data.get("last_github_action", ""),
+        "last_result": data.get("last_result", ""),
+        "count": len(timeline) if isinstance(timeline, list) else 0,
+    }
+
+
 def record_node_run(
     result: str,
     note: str = "",
@@ -570,6 +604,7 @@ def snapshot() -> dict:
         "lock": lock_state(),
         "disk_free_gb": disk_free_gb(),
         "git": git_facts(),
+        "checker": checker_facts(),
     }
     snap["attention"] = attention(snap)
     return snap

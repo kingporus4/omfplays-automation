@@ -690,3 +690,23 @@ frame= 1381 fps= 92 q=-1.0 size=   18944KiB time=00:00:23.13 bitrate=6708.3kbits
 [2026-12-19 07:26 UTC] [INFO] thumbnails: 0 new, 0 already present
 [2026-12-19 07:26 UTC] [INFO] Snapshot: 0 short(s) on disk before push.
 [2026-12-19 07:26 UTC] [INFO] Pushing shorts + captions + thumbnails + logs + state to GitHub...
+[2026-12-19 07:45 UTC] [WARN] Removing stale lock: pid 18108 is not running
+[2026-12-19 07:45 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 15956)
+[2026-12-19 07:45 UTC] [INFO] CHECK reels: NO - raw/ is empty - add footage by hand - nothing to process.
+[2026-12-19 07:45 UTC] [INFO] CHECK github: NO - 1 changed pipeline file(s) - push skipped (--no-push).
+[2026-12-19 07:46 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 16404)
+[2026-12-19 07:46 UTC] [INFO] CHECK reels: NO - raw/ is empty - add footage by hand - nothing to process.
+[2026-12-19 07:46 UTC] [INFO] CHECK github: YES - up to date with origin/master - update checker time only.
+[2026-12-19 08:34 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 14140)
+[2026-12-19 08:34 UTC] [INFO] CHECK reels: NO - 0/5 ready, raw/ is empty - add footage by hand - nothing to process.
+[2026-12-19 08:34 UTC] [INFO] CHECK github: NO - 7 changed pipeline file(s) - push skipped (--no-push).
+[2026-12-19 08:40 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 7024)
+[2026-12-19 08:40 UTC] [INFO] CHECK sync: local repo already matches GitHub
+[2026-12-19 08:40 UTC] [INFO] CHECK reels: NO - 0/5 ready, raw/ is empty - add footage by hand - nothing to process.
+[2026-12-19 08:40 UTC] [INFO] CHECK github: NO - 7 changed pipeline file(s) - push skipped (--no-push).
+[2026-12-19 08:51 UTC] [INFO] Lock acquired: F:\✈Content Engine\omfplays\state\pipeline.lock (pid 9740)
+[2026-12-19 08:51 UTC] [INFO] CHECK sync: local repo already matches GitHub
+[2026-12-19 08:51 UTC] [INFO] CHECK reels: NO - 0/5 ready, raw/ is empty - add footage by hand - nothing to process.
+[2026-12-19 08:51 UTC] [INFO] CHECK github: NO - 8 changed pipeline file(s) - pushing to GitHub.
+[2026-12-19 08:51 UTC] [INFO] Snapshot: 0 reel(s) ready before push.
+[2026-12-19 08:51 UTC] [INFO] Pushing reels + captions + thumbnails + state + code + GitHub workflow...
