@@ -31,7 +31,6 @@ COPY_FILES = [
     "checker.py",
     "upload_shorts.py",
     "cleanup_shorts.py",
-    "telegram_notify.py",
     "config.json",
     "slots.json",
     ".gitignore",
@@ -52,9 +51,6 @@ def run(cmd: list[str], cwd: Path, env: dict | None = None, timeout: int = 300) 
     e = os.environ.copy()
     e["PYTHONIOENCODING"] = "utf-8"
     e["PYTHONUTF8"] = "1"
-    # Never send real Telegram messages from stress tests.
-    e["TELEGRAM_BOT_TOKEN"] = ""
-    e["TELEGRAM_CHAT_ID"] = ""
     if env:
         e.update(env)
     return subprocess.run(cmd, cwd=str(cwd), env=e, capture_output=True, text=True, timeout=timeout)
@@ -254,10 +250,7 @@ def test_e2e_local_pipeline() -> None:
     entry3 = checker3["timeline"][-1]
     head3 = run(["git", "rev-parse", "HEAD"], box).stdout.strip()
     check("e2e: third run exit 0", r3.returncode == 0, r3.stdout[-300:] + r3.stderr[-300:])
-    ls3 = run(["git", "ls-tree", "-r", "--name-only", "HEAD"], box).stdout.splitlines()
-    check("e2e: check state pushed on idle run", head3 != head_after and "state/local_check.json" in ls3, entry3.get("github_action", ""))
-    lc = json.loads((box / "state" / "local_check.json").read_text(encoding="utf-8"))
-    check("e2e: local_check has last check time", bool(lc.get("last_check_ist")), str(lc))
+    check("e2e: already pushed, no new commit", head3 == head_after, entry3.get("github_action", ""))
     check("e2e: checker timeline grew to 3", len(checker3.get("timeline", [])) == 3, str(len(checker3.get("timeline", []))))
     check("e2e: already pushed action", "already pushed" in entry3.get("github_action", ""), str(entry3))
 
@@ -412,17 +405,7 @@ def test_checker() -> None:
         for i in range(5):
             (box / "shorts" / f"s20261219_{i+1:03d}.mp4").write_bytes(b"x" * 2048)
         r = checker.reels_check(cfg)
-        check("checker: mp4 only -> sidecars needed", not r["processed"] and r["needed"] and r.get("incomplete") == 5, str(r))
-        for i in range(5):
-            stem = f"s20261219_{i+1:03d}"
-            (box / "shorts" / f"{stem}.jpg").write_bytes(b"j" * 512)
-            (box / "shorts" / f"{stem}.txt").write_text("caption\n", encoding="utf-8")
-        r = checker.reels_check(cfg)
-        check("checker: 5 complete reels -> processed, no build", r["processed"] and not r["needed"], str(r))
-        (box / "shorts" / "s20261219_001.txt").unlink()
-        r = checker.reels_check(cfg)
-        check("checker: missing caption -> fix needed", r["needed"] and r.get("incomplete") == 1, str(r))
-        (box / "shorts" / "s20261219_001.txt").write_text("caption\n", encoding="utf-8")
+        check("checker: 5 waiting -> processed, no build", r["processed"] and not r["needed"], str(r))
 
         # all posted -> not processed, build needed again
         (box / "state" / "uploads.json").write_text(json.dumps({
@@ -439,8 +422,6 @@ def test_checker() -> None:
         check("checker: last check time saved", bool(data.get("last_check_ist")), str(data.get("last_check_ist")))
         facts = checker.facts()
         check("checker: facts include download fields", "downloads_ok" in facts and "downloads_action" in facts, str(facts.keys()))
-        pub = json.loads((box / "state" / "local_check.json").read_text(encoding="utf-8"))
-        check("checker: local_check state written", bool(pub.get("last_check_ist")) and "reels_action" in pub, str(pub.keys()))
     finally:
         sys.path.remove(str(box))
         for m in ("pipeline_status", "checker"):
@@ -648,53 +629,6 @@ def test_upload_run() -> None:
     check("cookies: workflow needs only cookie secret", "IG_PUBLISHER_COOKIES" in wf and "IG_PUBLISHER_PASSWORD" not in wf)
 
 
-def test_telegram_card() -> None:
-    print("\n=== 8. Telegram startup card ===", flush=True)
-    box = make_sandbox("tgcard")
-    sys.path.insert(0, str(box))
-    try:
-        import importlib
-        for m in ("telegram_notify",):
-            sys.modules.pop(m, None)
-        tg = importlib.import_module("telegram_notify")
-        entry = {
-            "time_ist": "2026-12-19 14:10 IST",
-            "downloads_ok": True, "downloads_detail": "12 slices left - no download needed",
-            "downloads_action": "skipped (enough raw)",
-            "reels_processed": True, "reels_detail": "5 reel(s) ready for the next GitHub upload day (goal 5 per day, 5 slots)",
-            "reels_action": "skipped (already processed)",
-            "github_pushed": True, "github_detail": "up to date with origin/master",
-            "github_action": "already pushed", "result": "ok", "run_needed": False,
-        }
-        snap = {
-            "slots_today": [
-                {"time": "03:30", "label": "EST 5 PM - Pre-peak (CoD Gaming)", "state": "posted", "short": "s20261219_001", "owner": "github"},
-                {"time": "04:30", "label": "EST 6 PM - Early evening peak", "state": "waiting", "owner": "github"},
-            ],
-            "raw": {"total": 1, "slices_left": 12, "slices_used": 5, "slices_total": 17, "batches_left": 2, "per_batch": 5},
-        }
-        text, markup = tg.build_startup_card(entry, ready=5, goal=5, slices_left=12, snap=snap)
-        check("tg: card built under Telegram limit", 0 < len(text) <= 4096, str(len(text)))
-        check("tg: card has all sections", all(k in text for k in ("OMFPLAYS", "BATCH STATUS", "PIPELINE", "DOWNLOAD", "PROCESS", "PUSH", "TODAY'S UPLOAD SLOTS", "RAW LIBRARY")))
-        check("tg: ready headline", "READY FOR UPLOAD" in text, text[:300])
-        check("tg: no emojis", not any(ord(ch) >= 0x2190 and ord(ch) not in (0x2500, 0x2501, 0x25B0, 0x25B1) for ch in text), repr(text))
-        check("tg: buttons are URL only (no server needed)", bool(markup) and all("url" in b and "callback_data" not in b for row in markup["inline_keyboard"] for b in row), str(markup))
-        check("tg: actions button points to workflow page", any("/actions" in b["url"] for row in markup["inline_keyboard"] for b in row), str(markup))
-
-        # dynamic text must be HTML-escaped
-        bad = dict(entry, downloads_detail="raw <bad> & stuff")
-        text2, _ = tg.build_startup_card(bad, ready=5, goal=5)
-        check("tg: html escaped", "&lt;bad&gt; &amp; stuff" in text2)
-
-        # failure state
-        fail_entry = dict(entry, result="failed", reels_action="processing failed", github_action="push failed")
-        text3, _ = tg.build_startup_card(fail_entry, ready=0, goal=5)
-        check("tg: failed headline and FAIL tags", "FAILED" in text3 and "[FAIL]" in text3, text3[:300])
-    finally:
-        sys.path.remove(str(box))
-        sys.modules.pop("telegram_notify", None)
-
-
 def main() -> int:
     if STRESS_DIR.exists():
         rmtree_force(STRESS_DIR)
@@ -708,7 +642,6 @@ def main() -> int:
         test_checker()
         test_lock()
         test_workflow_slots()
-        test_telegram_card()
     finally:
         # keep sandboxes for inspection but they are under ignored temp/
         pass

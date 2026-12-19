@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const version = "2.7"
+const version = "2.6"
 const lineW = 70
 
 type Snapshot struct {
@@ -41,7 +41,6 @@ type Snapshot struct {
 	} `json:"raw"`
 	Shorts struct {
 		Pending     int `json:"pending"`
-		Ready       int `json:"ready"`
 		PostedToday int `json:"posted_today"`
 		SlotsTotal  int `json:"slots_total"`
 	} `json:"shorts"`
@@ -174,20 +173,16 @@ func runDecision(s *Snapshot) (bool, string) {
 	if daily <= 0 {
 		daily = 5
 	}
-	ready := s.Shorts.Ready
-	if ready >= daily {
-		return false, fmt.Sprintf("%d reel(s) ready with captions + thumbnails for the next GitHub upload day (goal %d per day) - no build needed", ready, daily)
-	}
-	if s.Shorts.Pending > ready {
-		return true, fmt.Sprintf("%d/%d ready, %d reel(s) missing caption or thumbnail - fix sidecars", ready, daily, s.Shorts.Pending-ready)
+	if s.Shorts.Pending >= daily {
+		return false, fmt.Sprintf("%d reel(s) ready for the next GitHub upload day (goal %d per day) - no build needed", s.Shorts.Pending, daily)
 	}
 	if !s.Raw.Dir || s.Raw.Total == 0 {
-		return false, fmt.Sprintf("%d/%d ready, raw/ is empty - add footage by hand; nothing to build", ready, daily)
+		return false, fmt.Sprintf("%d/%d ready, raw/ is empty - add footage by hand; nothing to build", s.Shorts.Pending, daily)
 	}
 	if s.Raw.SlicesLeft <= 0 {
-		return false, fmt.Sprintf("%d/%d ready, raw has 0 slices of %ds left - add new footage", ready, daily, s.Raw.ShortSecs)
+		return false, fmt.Sprintf("%d/%d ready, raw has 0 slices of %ds left - add new footage", s.Shorts.Pending, daily, s.Raw.ShortSecs)
 	}
-	need := daily - ready
+	need := daily - s.Shorts.Pending
 	build := need
 	if build > s.Raw.SlicesLeft {
 		build = s.Raw.SlicesLeft
@@ -287,7 +282,7 @@ func printStatus() {
 	kv("slices used", fmt.Sprintf("%d / %d", snap.Raw.SlicesUsed, snap.Raw.SlicesTotal))
 	kv("slices left", fmt.Sprintf("%d x %ds  (~%d batch(es) of %d)",
 		snap.Raw.SlicesLeft, snap.Raw.ShortSecs, snap.Raw.BatchesLeft, daily))
-	kv("reels ready", fmt.Sprintf("%d  (goal %d per day, needs video + caption + thumbnail)", snap.Shorts.Ready, daily))
+	kv("reels ready", fmt.Sprintf("%d  (goal %d per day for the next upload day)", snap.Shorts.Pending, daily))
 	kv("manifest", fmt.Sprintf("%d total, %d built today", snap.Manifest.Total, snap.Manifest.Today))
 
 	// NEXT RUN

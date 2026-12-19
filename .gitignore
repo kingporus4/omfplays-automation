@@ -16,7 +16,6 @@ state/*
 !state/meta_counter.json
 !state/downloads.json
 !state/download_archive.txt
-!state/local_check.json
 
 # ── Logs ────────────────────────────────────────────────────────────────────
 logs/
