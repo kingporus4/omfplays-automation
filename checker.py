@@ -27,6 +27,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 STATE_DIR = HERE / "state"
 CHECKER_PATH = STATE_DIR / "checker.json"
+LOCAL_CHECK_PATH = STATE_DIR / "local_check.json"
 TIMELINE_LIMIT = 100
 
 # Paths the local node pushes to GitHub on a real push: pipeline outputs,
@@ -100,44 +101,64 @@ def reels_check(cfg: dict) -> dict:
 
     daily = int(cfg.get("daily_shorts", 5) or 5)
     raw = ps.raw_counts()
-    waiting = len(ps.pending_shorts())
+    pending = ps.pending_shorts()          # mp4 on disk, not posted
+    ready = ps.ready_shorts()              # mp4 + jpg + txt, not posted
+    waiting = len(ready)
+    incomplete = len(pending) - waiting
     total_slots = len(ps.slots())
+    slices_left = int(raw.get("slices_left") or 0)
 
     if waiting >= daily:
         return {
             "processed": True,
             "needed": False,
             "detail": (
-                f"{waiting} reel(s) ready for the next GitHub upload day "
+                f"{waiting} reel(s) ready with captions + thumbnails "
                 f"(goal {daily} per day, {total_slots} slots)"
             ),
             "waiting": waiting,
+        }
+
+    can_build = min(max(0, daily - len(pending)), slices_left) if slices_left > 0 else 0
+    if incomplete > 0:
+        return {
+            "processed": False,
+            "needed": True,
+            "detail": (
+                f"{waiting}/{daily} ready, {incomplete} reel(s) missing caption or thumbnail "
+                f"-> fix sidecars"
+                + (f", build {can_build} more" if can_build else "")
+            ),
+            "build": can_build,
+            "waiting": waiting,
+            "incomplete": incomplete,
+            "slices_left": slices_left,
         }
     if raw["total"] == 0:
         return {
             "processed": False,
             "needed": False,
-            "detail": f"{waiting}/{daily} ready, raw/ is empty - add footage by hand",
+            "detail": f"{waiting}/{daily} ready, raw/ is empty - need download",
             "waiting": waiting,
         }
-    if raw.get("slices_left", 0) <= 0:
+    if slices_left <= 0:
         return {
             "processed": False,
             "needed": False,
-            "detail": f"{waiting}/{daily} ready, raw has 0 slices left - add new footage",
+            "detail": f"{waiting}/{daily} ready, raw has 0 slices left - need download",
             "waiting": waiting,
         }
-    build = min(max(0, daily - waiting), raw["slices_left"])
+    build = can_build
     return {
         "processed": False,
         "needed": True,
         "detail": (
-            f"{waiting}/{daily} ready, {raw['slices_left']} slice(s) left "
+            f"{waiting}/{daily} ready, {slices_left} slice(s) left "
             f"-> build up to {build} reel(s) for the next upload day"
         ),
         "build": build,
         "waiting": waiting,
-        "slices_left": raw["slices_left"],
+        "slices_left": slices_left,
     }
 
 
@@ -320,6 +341,29 @@ def record(
         "timeline": timeline,
     }
     save(data)
+    # Tracked short state so GitHub shows the last local check (pushed with the repo).
+    public = {
+        "last_check_utc": entry["time_utc"],
+        "last_check_ist": entry["time_ist"],
+        "result": result,
+        "downloads_ok": entry["downloads_ok"],
+        "downloads_detail": downloads_detail,
+        "downloads_action": downloads_action,
+        "reels_processed": entry["reels_processed"],
+        "reels_detail": reels_detail,
+        "reels_action": reels_action,
+        "github_pushed": entry["github_pushed"],
+        "github_detail": github_detail,
+        "github_action": github_action,
+        "run_needed": bool(run_needed),
+    }
+    try:
+        tmp = LOCAL_CHECK_PATH.with_suffix(".json.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(public, f, indent=2, ensure_ascii=False)
+        os.replace(tmp, LOCAL_CHECK_PATH)
+    except Exception:
+        pass
     return entry
 
 

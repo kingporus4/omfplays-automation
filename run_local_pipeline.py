@@ -373,6 +373,27 @@ def git_push_changes(cfg: dict) -> tuple[bool, list[str]]:
 # DASHBOARD
 # ════════════════════════════════════════════════════════════════════════════════
 
+def push_check_state(cfg: dict) -> tuple[bool, str]:
+    """Commit and push state/local_check.json after every check."""
+    if not (HERE / ".git").exists():
+        return False, "not a git repository"
+    r = _git("add", "-A", "--", "state/local_check.json")
+    if r.returncode != 0:
+        return False, "git add failed"
+    if _git("diff", "--staged", "--quiet").returncode == 0:
+        return False, "no change"
+    msg = f"chore({NODE}): check {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}"
+    c = _git("commit", "-m", msg)
+    if c.returncode != 0:
+        return False, "commit failed: " + (c.stderr or c.stdout).strip()[:200]
+    for attempt in (1, 2):
+        p = _git("push")
+        if p.returncode == 0:
+            return True, "pushed"
+        _git("pull", "--rebase", "--autostash")
+    return False, "push failed (will retry next run)"
+
+
 def write_dashboard() -> None:
     """Write a self-contained HTML dashboard to webapp/dashboard.html."""
     try:
@@ -541,7 +562,8 @@ def print_startup_summary(cfg: dict) -> None:
     print(f"  {'raw videos':<16}: {raw['total']}")
     print(f"  {'slices used':<16}: {raw.get('slices_used', 0)} / {raw.get('slices_total', 0)}")
     print(f"  {'slices left':<16}: {raw.get('slices_left', 0)} x {raw.get('short_secs', 40)}s")
-    print(f"  {'reels ready':<16}: {snap['shorts']['pending']} (goal {daily} per day for the next upload day)")
+    ready_count = snap["shorts"].get("ready", snap["shorts"]["pending"])
+    print(f"  {'reels ready':<16}: {ready_count} (goal {daily} per day for the next upload day)")
     print(f"  {'manifest total':<16}: {snap['manifest']['total']}")
     print(f"  {'upload by':<16}: GitHub Actions only (local never uploads)")
     print()
@@ -553,7 +575,7 @@ def print_startup_summary(cfg: dict) -> None:
         print(f"  {row['time']} IST  {state:<10}  owner {row['owner'].upper()}")
     print()
     print("  PLAN")
-    waiting = snap["shorts"]["pending"]
+    waiting = snap["shorts"].get("ready", snap["shorts"]["pending"])
     if waiting >= daily:
         verdict, reason = "NO", f"{waiting} reel(s) ready for the next GitHub upload day"
     elif raw["total"] == 0:
@@ -962,13 +984,22 @@ def main() -> int:
             snap_tg = ps.snapshot()
             notify_startup_check(
                 entry,
-                ready=len(ps.pending_shorts()),
+                ready=len(ps.ready_shorts()),
                 goal=int(cfg.get("daily_shorts", 5) or 5),
                 slices_left=int(snap_tg["raw"].get("slices_left", 0) or 0),
                 snap=snap_tg,
             )
         except Exception as e:
             log(f"Telegram check message skipped: {e}", "WARN")
+
+        # Push the tracked check state so GitHub shows this check.
+        if not args.no_push:
+            try:
+                st_ok, st_detail = push_check_state(cfg)
+                if st_ok:
+                    log("Check state pushed to GitHub (state/local_check.json).")
+            except Exception as e:
+                log(f"Check state push skipped: {e}", "WARN")
     except Exception as e:
         result = "failed"
         rc = 1

@@ -319,6 +319,23 @@ def pending_shorts() -> list[str]:
     return sorted(p.stem for p in SHORTS_DIR.glob("s*.mp4") if p.stem not in posted)
 
 
+def short_is_complete(stem: str) -> bool:
+    """A reel is ready only with all three parts: video, thumbnail, caption."""
+    try:
+        for ext in (".mp4", ".jpg", ".txt"):
+            p = SHORTS_DIR / f"{stem}{ext}"
+            if not p.is_file() or p.stat().st_size <= 0:
+                return False
+        return True
+    except OSError:
+        return False
+
+
+def ready_shorts() -> list[str]:
+    """Reels waiting for upload that have video + thumbnail + caption."""
+    return [s for s in pending_shorts() if short_is_complete(s)]
+
+
 def manifest_stats() -> dict:
     entries = load_json(MANIFEST_PATH, [])
     if not isinstance(entries, list):
@@ -598,6 +615,7 @@ def snapshot() -> dict:
         "raw": raw,
         "shorts": {
             "pending": len(pending),
+            "ready": len(ready_shorts()),
             "names": pending[:10],
             "posted_today": len(posted),
             "slots_total": len(rows),
